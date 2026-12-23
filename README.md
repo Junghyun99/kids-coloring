@@ -43,3 +43,9 @@ registerDrawing({
 `index.html`에서 `drawings/animals.js` 다음 줄에 `<script src="drawings/space.js"></script>`를 추가합니다. 같은 파일에서 여러 번 등록할 수 있습니다. 등록 순서로 목록이 만들어집니다.
 
 고유 ID는 영문 소문자, 숫자, 하이픈만 사용합니다. SVG 좌표 범위는 700 × 550입니다. 색칠할 도형마다 `fill="white"`를 명시하고, 선은 `fill="none"`으로 둡니다. 이동과 확대는 도형을 감싸는 그룹에 적용합니다. 미리보기인 `preview`를 생략하면 원본 도안이 표시됩니다. 직접 작성하거나 검토한 SVG만 사용하세요.
+
+## 단일 파일로 테스트하기
+
+`kids-coloring.html`을 다운로드해 브라우저로 열면 됩니다. CSS와 JavaScript, 도안이 모두 포함되어 있습니다.
+
+개발할 때는 원본 파일을 수정하고 프로젝트 폴더에서 `python3 scripts/build.py`를 실행해 `kids-coloring.html`을 다시 만드세요. 생성한 파일도 원본과 함께 커밋합니다.
