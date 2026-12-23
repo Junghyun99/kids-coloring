@@ -29,6 +29,7 @@ for (const category of ['전체', ...categories]) {
 }
 
 function route() {
+  setView(0)
   if (state) state.html = art.innerHTML
   tip.hidden = true
   const drawing = drawings.get(location.hash.slice(1))
@@ -43,7 +44,9 @@ function route() {
   }
 
   if (!sessions.has(drawing.id)) {
-    sessions.set(drawing.id, {html: outlined(drawing.artwork, 5.5), past: [], future: []})
+    // One editable sheet behind the opaque shapes, also included in history and PNGs.
+    const paper = '<rect class="paper" width="700" height="550" fill="white"/>'
+    sessions.set(drawing.id, {html: paper + outlined(drawing.artwork, 5.5), past: [], future: []})
   }
   state = sessions.get(drawing.id)
   $('drawingName').textContent = drawing.name

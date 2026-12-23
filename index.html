@@ -17,7 +17,13 @@
 </div>
 <div id="editor" hidden>
 <header><button id="back"><span aria-hidden="true">←</span> 그림 목록</button>
-<h2 id="drawingName"></h2><button id="save">저장하기</button>
+<h2 id="drawingName"></h2><div id="zoom" role="group" aria-label="화면 확대와 이동">
+<button id="smaller" aria-label="축소" title="축소">−</button>
+<button id="pan" aria-label="그림 이동" title="그림 이동" aria-pressed="false">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg>
+</button>
+<button id="larger" aria-label="확대" title="확대">+</button>
+</div><button id="save">저장하기</button>
 </header>
 <section>
 <div><div id="tools"><button id="pencil">색연필</button>
@@ -26,9 +32,9 @@
 <button id="sticker">스티커</button>
 <button id="erase">지우개</button>
 <div id="sizes" aria-label="도구 굵기" role="group"></div></div>
-<article><svg xmlns="http://www.w3.org/2000/svg" id="art" viewBox="0 0 700 550"></svg></article><nav><button id="undo">되돌리기</button>
-<button id="redo">다시하기</button>
-<button id="clearAll">모두 지우기</button>
+<article><svg xmlns="http://www.w3.org/2000/svg" id="art" viewBox="0 0 700 550"></svg></article><nav><button id="undo" aria-label="되돌리기" title="되돌리기">되돌리기</button>
+<button id="redo" aria-label="다시하기" title="다시하기">다시하기</button>
+<button id="clearAll" aria-label="모두 지우기" title="모두 지우기">모두 지우기</button>
 </nav></div>
 <aside><h2 id="paletteTitle">색깔 선택</h2><div id="colors"></div><button id="localErase"></button>
 <p id="hint" hidden>처음 누른 칸 안에서만 지워져요.</p></aside></section></div></main><div id="tip" hidden></div>

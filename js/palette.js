@@ -20,37 +20,60 @@ function decal(i){
  const [,fill,d,detail='']=decals[i]
  return '<g stroke-linejoin="round" stroke-linecap="round"><path d="'+d+'" fill="'+fill+'" stroke="white" stroke-width="6" paint-order="stroke"/>'+detail+'</g>'
 }
-function glitterTile(hex){
+// Two diagonal cycles keep the edges seamless when the SVG pattern repeats.
+function paintTile(hex,glitter=true){
  const c=document.createElement('canvas')
- c.width=c.height=80
+ c.width=c.height=160
  const ctx=c.getContext('2d')
- ctx.fillStyle='#'+hex
+ ctx.scale(2,2)
+ function bands(colors){
+  const gradient=ctx.createLinearGradient(0,0,80,80)
+  for(let cycle=0;cycle<2;cycle++)
+   colors.forEach((color,i)=>gradient.addColorStop((cycle+i/colors.length)/2,color))
+  gradient.addColorStop(1,colors[0])
+  return gradient
+ }
+ ctx.fillStyle=hex?'#'+hex:bands(['#ff347a','#ff8123','#ffe02a','#35df72','#10dafa','#4563ff','#b743fa'])
  ctx.fillRect(0,0,80,80)
- for(let i=0;i<2400;i++){
-  ctx.fillStyle=Math.random()<.58?'white':'#180734'
-  ctx.globalAlpha=Math.random()**2*.92
-  ctx.fillRect(Math.random()*80,Math.random()*80,2,2)
+ if(!glitter)return c.toDataURL()
+ ctx.fillStyle=bands(['#28004355','#ffffff00','#ffffff38','#ffffffaa','#ffffff18','#ffffff00','#38004238','#ffffff28'])
+ ctx.fillRect(0,0,80,80)
+ for(let i=0;i<1750;i++){
+  const size=.4+Math.random()**2*1.9
+  ctx.fillStyle=Math.random()<.7?'white':'#180734'
+  ctx.globalAlpha=Math.random()**2
+  ctx.fillRect(Math.random()*80,Math.random()*80,size,size)
  }
  ctx.globalAlpha=1
- ctx.fillStyle='white'
- for(const [x,y] of [[12,15],[59,32],[29,63]]){
+ for(const [x,y,r] of [[12,15,7],[59,32,8],[29,63,6],[36,36,4],[70,68,5],[43,9,4],[8,49,4],[49,55,3]]){
+  const glow=ctx.createRadialGradient(x,y,0,x,y,r)
+  glow.addColorStop(0,'white')
+  glow.addColorStop(1,'#ffffff00')
+  ctx.fillStyle=glow
+  ctx.fillRect(x-r,y-r,r*2,r*2)
+  ctx.fillStyle='white'
   ctx.beginPath()
-  ctx.moveTo(x,y-6)
-  for(const [a,b] of [[1,-1],[5,0],[1,1],[0,6],[-1,1],[-5,0],[-1,-1]])ctx.lineTo(x+a,y+b)
+  ctx.moveTo(x,y-r)
+  for(const [a,b] of [[.18,-.18],[.8,0],[.18,.18],[0,1],[-.18,.18],[-.8,0],[-.18,-.18]])ctx.lineTo(x+r*a,y+r*b)
   ctx.fill()
  }
  return c.toDataURL()
 }
-const tiles=jewels.map(glitterTile)
-$('textures').innerHTML=tiles.map((src,i)=>'<pattern id="spark'+i+'" patternUnits="userSpaceOnUse" width="80" height="80"><image width="80" height="80" href="'+src+'"/></pattern>').join('')
+const rainbow=solids.length
+const tiles=[...jewels,null].map(hex=>paintTile(hex))
+const smoothRainbow=paintTile(null,false)
+function texture(id,src){
+ return '<pattern id="'+id+'" patternUnits="userSpaceOnUse" width="80" height="80"><image width="80" height="80" href="'+src+'"/></pattern>'
+}
+$('textures').innerHTML=texture('rainbow',smoothRainbow)+tiles.map((src,i)=>texture('spark'+i,src)).join('')
 const choices={pencil:0,bucket:0,glitter:2,sticker:0,erase:null}
 const brush=()=>mode==='pencil'||mode==='glitter'||mode==='erase'
 function choose(i){
  const erase=i===null
  if(!erase)choices[mode]=i
  const glitter=mode==='glitter'
- color=erase?'white':glitter?'url(#spark'+i+')':'#'+solids[i]
- document.documentElement.style.setProperty('--paint',glitter&&!erase?'url('+tiles[i]+')':color)
+ color=erase?'white':glitter?'url(#spark'+i+')':i===rainbow?'url(#rainbow)':'#'+solids[i]
+ document.documentElement.style.setProperty('--paint',glitter&&!erase?'url('+tiles[i]+')':i===rainbow?'url('+smoothRainbow+')':color)
  select('colors',erase?null:$('colors').children[i])
  $('localErase').setAttribute('aria-pressed',erase)
  art.classList.toggle('peel',erase&&mode==='sticker')
@@ -73,6 +96,11 @@ function palette(){
   b.style.background=stickers?'#f6f0ff':glitter?'url('+tiles[i]+') center/cover':'#'+hex
   if(stickers)b.innerHTML='<svg viewBox="-34 -34 68 68">'+decal(i)+'</svg>'
  })
+ if(!stickers){
+  const b=button('colors',glitter?'반짝이 무지개색':'무지개색',()=>choose(rainbow))
+  b.className='rainbow'
+  b.style.background='url('+(glitter?tiles[rainbow]:smoothRainbow)+') center/cover'
+ }
  choose(choices[mode])
 }
 $('localErase').onclick=()=>choose(null)

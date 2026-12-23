@@ -140,3 +140,28 @@ nav{margin:14px auto}
   #gallery span {font-size:15px;word-break:keep-all}
   #gallery b {flex-shrink:0}
 }
+
+/* Fixed ink and highlights intercept taps so they cannot fill the paper underneath. */
+#art path[pointer-events="none"]:not(.region *) {pointer-events:visiblePainted}
+
+#zoom {display:flex;gap:6px}
+#zoom button {width:40px;height:40px;padding:0;font-size:23px;border-radius:14px}
+#pan[aria-pressed=true] {background:#7152cf;color:white;border-color:#7152cf}
+@media (max-width:700px) {
+  #drawingName {display:none}
+  #editor header,#zoom {gap:4px}
+  #zoom button {width:clamp(32px,10vw,44px)}
+  #back,#save {font-size:13px;padding:6px;gap:2px}
+}
+@media (min-width:881px) and (min-height:601px) {
+  #editor {max-width:1160px}
+  #editor header {height:70px}
+  article {max-width:max(550px,calc((100dvh - 202px)*1.2727))}
+}
+#colors .rainbow{--color:#9261ed;grid-column:span 2;width:94%;aspect-ratio:3;border-radius:30px}
+@media(max-width:880px){
+ #colors:not(.stickers){grid-template-columns:repeat(7,1fr)}
+ #colors:not(.stickers) button{width:min(7.5vw,43px)}
+ #colors .rainbow{grid-column:7;grid-row:1/3;aspect-ratio:1/2}
+}
+@media(min-width:881px){#colors:not(.stickers){row-gap:10px}}

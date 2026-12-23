@@ -6,16 +6,46 @@ function change(from,to){if(!from.length)return;to.push(art.innerHTML);art.inner
 $('undo').onclick=()=>change(state.past,state.future)
 $('redo').onclick=()=>change(state.future,state.past)
 function remember(){if(state.past.length>=60)state.past.shift();state.past.push(art.innerHTML);state.future=[];refresh()}
-function areas(){return [...art.querySelectorAll('[fill]')].filter(a=>!a.closest('[pointer-events]')&&!['none',ink].includes(a.getAttribute('fill')))}
+function paintable(shape){
+ return shape.hasAttribute('fill') && !shape.closest('[pointer-events]') &&
+   !['none',ink].includes(shape.getAttribute('fill'))
+}
+// Keep artwork numbering independent of the shared background.
+function areas(){
+ return [...art.querySelectorAll('[fill]:not(.paper)')].filter(paintable)
+}
 const tip=$('tip')
+// Change only the viewport. All marks remain in the original 700 × 550 coordinates.
+const scales = [1, 1.5, 2, 3]
+let level = 0, centerX = 350, centerY = 275, moving = false, drag = null
+function moveMode(on) {
+ moving = on && level > 0
+ drag = null
+ tip.hidden = true
+ $('pan').setAttribute('aria-pressed', moving)
+ art.style.touchAction = moving || brush() ? 'none' : 'manipulation'
+ art.style.cursor = moving ? 'grab' : brush() ? 'none' : 'crosshair'
+}
+function setView(next) {
+ level = next
+ const w = 700/scales[level], h = 550/scales[level]
+ centerX = Math.max(w/2, Math.min(700-w/2, centerX))
+ centerY = Math.max(h/2, Math.min(550-h/2, centerY))
+ art.setAttribute('viewBox', [centerX-w/2, centerY-h/2, w, h].join(' '))
+ $('smaller').disabled = $('pan').disabled = !level
+ $('larger').disabled = level === scales.length-1
+ if(!level) moveMode(false)
+}
+$('larger').onclick=()=>setView(level+1)
+$('smaller').onclick=()=>setView(level-1)
+$('pan').onclick=()=>moveMode(!moving)
 function tool(next){
  mode=next
  tip.hidden=true
  for(const id of Object.keys(choices))$(id).setAttribute('aria-pressed',mode===id)
  palette()
  $('sizes').hidden=!brush()
- art.style.touchAction=brush()?'none':'manipulation'
- art.style.cursor=brush()?'none':'crosshair'
+ moveMode(false)
 }
 for(const id of Object.keys(choices))$(id).onclick=()=>tool(id)
 for(const [i,d] of [10,24,48].entries()){
@@ -54,9 +84,16 @@ function createRegion(shape){
  return shape.nextElementSibling
 }
 art.onpointerdown=ev=>{
+ if(moving){
+  if(drag || ev.button!==0)return
+  art.setPointerCapture(ev.pointerId)
+  drag={id:ev.pointerId,x:ev.clientX,y:ev.clientY}
+  art.style.cursor='grabbing'
+  return
+ }
  if(!brush()||ev.button!==0||activeId!=null)return
  const shape=ev.target
- if(!areas().includes(shape))return
+ if(!paintable(shape))return
  const erasing=color==='white'
  let region=shape.nextElementSibling
  if(!region?.classList.contains('region'))region=null
@@ -86,6 +123,16 @@ art.onpointerdown=ev=>{
  }
 }
 art.onpointermove=ev=>{
+ if(moving){
+  if(drag?.id!==ev.pointerId)return
+  const scale=art.getScreenCTM().a
+  centerX+=(drag.x-ev.clientX)/scale
+  centerY+=(drag.y-ev.clientY)/scale
+  drag.x=ev.clientX
+  drag.y=ev.clientY
+  setView(level)
+  return
+ }
  if(!brush()||(activeId!=null&&ev.pointerId!==activeId))return
  const pos=point(ev)
  if(stroke){
@@ -96,9 +143,11 @@ art.onpointermove=ev=>{
 }
 art.onpointerleave=()=>tip.hidden=true
 art.onlostpointercapture=ev=>{
+ if(drag?.id===ev.pointerId)moveMode(true)
  if(ev.pointerId===activeId){stroke=null;activeId=null;tip.hidden=true}
 }
 art.onclick=ev=>{
+ if(moving)return
  const t=ev.target
  if(mode==='sticker'){
   if(color==='white'){
@@ -111,7 +160,7 @@ art.onclick=ev=>{
   const clamp=(n,max)=>Math.min(max-32,Math.max(32,n))
   art.insertAdjacentHTML('beforeend','<g class="stamp" pointer-events="none" transform="translate('+clamp(x,700)+' '+clamp(y,550)+')">'+decal(choices.sticker)+'</g>')
  }
- if(mode==='bucket'&&areas().includes(t)){
+ if(mode==='bucket'&&paintable(t)){
   const region=t.nextElementSibling
   const gaps=region?.matches('.region')?region.querySelectorAll('.gap'):[]
   if(!gaps.length&&t.getAttribute('fill')===color)return
@@ -120,8 +169,9 @@ art.onclick=ev=>{
   t.setAttribute('fill',color)
  }
 }
-$('clearAll').onclick=()=>{remember();art.querySelectorAll('.region,.stamp').forEach(r=>r.remove());areas().forEach(a=>a.setAttribute('fill','white'))}
+$('clearAll').onclick=()=>{remember();art.querySelectorAll('.region,.stamp').forEach(r=>r.remove());art.querySelectorAll('[fill]').forEach(a=>{if(paintable(a))a.setAttribute('fill','white')})}
 $('save').onclick=()=>{let img=new Image(),c=document.createElement('canvas'),ctx=c.getContext('2d');c.width=2100;c.height=1650;img.onload=()=>{ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);let a=document.createElement('a');a.download='나의 색칠놀이.png';a.href=c.toDataURL();a.click()};const copy=art.cloneNode(true)
+ copy.setAttribute('viewBox','0 0 700 550')
  const defs=$('textures').cloneNode(true)
  for(const node of [...defs.children])if(!copy.innerHTML.includes('#'+node.id+')'))node.remove()
  copy.prepend(defs)

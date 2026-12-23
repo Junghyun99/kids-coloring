@@ -147,6 +147,31 @@ nav{margin:14px auto}
   #gallery span {font-size:15px;word-break:keep-all}
   #gallery b {flex-shrink:0}
 }
+
+/* Fixed ink and highlights intercept taps so they cannot fill the paper underneath. */
+#art path[pointer-events="none"]:not(.region *) {pointer-events:visiblePainted}
+
+#zoom {display:flex;gap:6px}
+#zoom button {width:40px;height:40px;padding:0;font-size:23px;border-radius:14px}
+#pan[aria-pressed=true] {background:#7152cf;color:white;border-color:#7152cf}
+@media (max-width:700px) {
+  #drawingName {display:none}
+  #editor header,#zoom {gap:4px}
+  #zoom button {width:clamp(32px,10vw,44px)}
+  #back,#save {font-size:13px;padding:6px;gap:2px}
+}
+@media (min-width:881px) and (min-height:601px) {
+  #editor {max-width:1160px}
+  #editor header {height:70px}
+  article {max-width:max(550px,calc((100dvh - 202px)*1.2727))}
+}
+#colors .rainbow{--color:#9261ed;grid-column:span 2;width:94%;aspect-ratio:3;border-radius:30px}
+@media(max-width:880px){
+ #colors:not(.stickers){grid-template-columns:repeat(7,1fr)}
+ #colors:not(.stickers) button{width:min(7.5vw,43px)}
+ #colors .rainbow{grid-column:7;grid-row:1/3;aspect-ratio:1/2}
+}
+@media(min-width:881px){#colors:not(.stickers){row-gap:10px}}
 </style>
 <meta name="theme-color" content="#fff8e8">
 <style>/* Touch layout for the standalone mobile edition. */
@@ -188,41 +213,49 @@ button, #art { -webkit-user-select:none; user-select:none; -webkit-touch-callout
   section {gap:9px}
   #tools>button {min-height:44px}
 }
-@media (orientation:landscape) and (max-height:600px) {
-  main {width:97%}
-  #gallery {grid-template-columns:repeat(4,minmax(0,1fr))}
-  #gallery span {font-size:14px}
-  #editor:not([hidden]) {
-    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
-    grid-template-rows:52px auto;gap:5px 12px;
-  }
-  #editor header {height:auto;gap:5px}
-  #drawingName {font-size:15px;text-align:center;word-break:keep-all}
-  #back,#save,nav button {font-size:13px;min-height:37px;padding:4px 7px;gap:3px;white-space:nowrap}
-  section,section>div {display:contents}
-  nav {grid-area:1/2;margin:0;gap:6px}
-  article,#tools,section>aside:last-child {grid-area:2/1/3/3;align-self:center}
-  article {width:min(calc(100% - 252px), calc((100dvh - 70px)*1.2727));max-width:none;margin:auto}
-  #tools {justify-self:start;flex-direction:column;flex-wrap:nowrap;gap:6px;width:110px;margin:0}
-  #tools>button {width:100%;flex:none;min-height:clamp(34px,10dvh,52px);padding:3px;flex-direction:row;font-size:14px}
-  #sizes {flex-basis:auto;margin:0;gap:4px}
-  #sizes button {width:34px;height:34px}
-  section>aside:last-child {justify-self:end;width:121px;display:flex;flex-direction:column;padding:9px;gap:10px}
-  aside h2 {display:none}
-  #colors {grid-template-columns:repeat(2,1fr);gap:clamp(8px,2.6dvh,14px) 15px}
-  #colors button {width:clamp(24px,calc((100dvh - 194px)/6),42px);font-size:18px}
-  #colors button[aria-pressed=true] {outline-offset:1px}
-  #localErase {width:100%;margin:0;padding:5px;font-size:13px}
-}
 #colors {align-items:center}
 #colors button {min-height:0;line-height:1}
 @media(max-width:360px),(orientation:landscape) and (max-height:380px){
   #colors button {font-size:17px}
 }
-@media(orientation:landscape) and (max-width:650px){
-  nav button svg {display:none}
-  #drawingName {font-size:13px}
-  #back,#save,nav button {padding:4px;font-size:12px}
+
+/* Keep the canvas full height between two control columns. */
+@media (orientation:landscape) and (max-height:600px) {
+  main {width:98%}
+  #gallery {grid-template-columns:repeat(4,minmax(0,1fr))}
+  #gallery span {font-size:14px}
+  #editor:not([hidden]) {
+    display:grid;align-items:center;justify-items:center;justify-content:center;
+    grid-template-columns:clamp(100px,15vw,138px) minmax(0,1fr) clamp(114px,16vw,146px);
+    grid-template-rows:13% 74% 13%;gap:0 7px;
+    height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+  #editor header,section,section>div {display:contents}
+  #drawingName,aside h2 {display:none}
+  #back,#save {font-size:13px;width:100%;padding:0;gap:4px}
+  #back {grid-area:1/1}
+  #save {grid-area:3/1}
+  #zoom {grid-area:3/3}
+  nav {grid-area:1/3;margin:0}
+  nav,#zoom {gap:4px;width:100%}
+  nav button,#zoom button,#back,#save {min-height:0;height:min(42px,10.5dvh)}
+  nav button,#zoom button {width:0;flex:1;padding:0;gap:0;border-radius:12px}
+  nav button {font-size:0}
+  article {grid-area:1/2/4/3;width:min(100%,calc((100dvh - 12px)*1.2727));max-width:none;margin:0;padding:0;border-radius:14px}
+  #tools {grid-area:2/1;flex-direction:column;flex-wrap:nowrap;gap:6px;width:100%;margin:0}
+  #tools>button {width:100%;flex:none;min-height:0;height:min(51px,10.4dvh);padding:0;flex-direction:row;font-size:14px}
+  #sizes {flex-basis:auto;width:100%;margin:0;gap:3px}
+  #sizes button {width:0;flex:1;height:min(37px,10dvh)}
+  section>aside:last-child {grid-area:2/3;width:100%;display:flex;flex-direction:column;padding:7px;gap:8px}
+  #colors {grid-template-columns:repeat(2,1fr);gap:min(11px,2.1dvh) 12px}
+  #colors button {width:clamp(23px,calc(10dvh - 8px),43px);font-size:18px}
+  #colors button[aria-pressed=true] {outline-offset:1px}
+  #localErase {width:100%;margin:0;padding:3px;font-size:13px}
+}
+@media (orientation:landscape) and (max-height:600px){
+ #colors:not(.stickers){grid-template-columns:repeat(2,1fr);gap:1.7dvh 12px}
+ #colors:not(.stickers) button{width:clamp(22px,calc(9dvh - 8px),43px)}
+ #colors:not(.stickers) .rainbow{grid-column:span 2;grid-row:auto;width:94%;height:7dvh;aspect-ratio:auto}
 }
 </style>
 </head>
@@ -236,7 +269,13 @@ button, #art { -webkit-user-select:none; user-select:none; -webkit-touch-callout
 </div>
 <div id="editor" hidden>
 <header><button id="back"><span aria-hidden="true">←</span> 그림 목록</button>
-<h2 id="drawingName"></h2><button id="save">저장하기</button>
+<h2 id="drawingName"></h2><div id="zoom" role="group" aria-label="화면 확대와 이동">
+<button id="smaller" aria-label="축소" title="축소">−</button>
+<button id="pan" aria-label="그림 이동" title="그림 이동" aria-pressed="false">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg>
+</button>
+<button id="larger" aria-label="확대" title="확대">+</button>
+</div><button id="save">저장하기</button>
 </header>
 <section>
 <div><div id="tools"><button id="pencil">색연필</button>
@@ -245,9 +284,9 @@ button, #art { -webkit-user-select:none; user-select:none; -webkit-touch-callout
 <button id="sticker">스티커</button>
 <button id="erase">지우개</button>
 <div id="sizes" aria-label="도구 굵기" role="group"></div></div>
-<article><svg xmlns="http://www.w3.org/2000/svg" id="art" viewBox="0 0 700 550"></svg></article><nav><button id="undo">되돌리기</button>
-<button id="redo">다시하기</button>
-<button id="clearAll">모두 지우기</button>
+<article><svg xmlns="http://www.w3.org/2000/svg" id="art" viewBox="0 0 700 550"></svg></article><nav><button id="undo" aria-label="되돌리기" title="되돌리기">되돌리기</button>
+<button id="redo" aria-label="다시하기" title="다시하기">다시하기</button>
+<button id="clearAll" aria-label="모두 지우기" title="모두 지우기">모두 지우기</button>
 </nav></div>
 <aside><h2 id="paletteTitle">색깔 선택</h2><div id="colors"></div><button id="localErase"></button>
 <p id="hint" hidden>처음 누른 칸 안에서만 지워져요.</p></aside></section></div></main><div id="tip" hidden></div>
@@ -2152,37 +2191,60 @@ function decal(i){
  const [,fill,d,detail='']=decals[i]
  return '<g stroke-linejoin="round" stroke-linecap="round"><path d="'+d+'" fill="'+fill+'" stroke="white" stroke-width="6" paint-order="stroke"/>'+detail+'</g>'
 }
-function glitterTile(hex){
+// Two diagonal cycles keep the edges seamless when the SVG pattern repeats.
+function paintTile(hex,glitter=true){
  const c=document.createElement('canvas')
- c.width=c.height=80
+ c.width=c.height=160
  const ctx=c.getContext('2d')
- ctx.fillStyle='#'+hex
+ ctx.scale(2,2)
+ function bands(colors){
+  const gradient=ctx.createLinearGradient(0,0,80,80)
+  for(let cycle=0;cycle<2;cycle++)
+   colors.forEach((color,i)=>gradient.addColorStop((cycle+i/colors.length)/2,color))
+  gradient.addColorStop(1,colors[0])
+  return gradient
+ }
+ ctx.fillStyle=hex?'#'+hex:bands(['#ff347a','#ff8123','#ffe02a','#35df72','#10dafa','#4563ff','#b743fa'])
  ctx.fillRect(0,0,80,80)
- for(let i=0;i<2400;i++){
-  ctx.fillStyle=Math.random()<.58?'white':'#180734'
-  ctx.globalAlpha=Math.random()**2*.92
-  ctx.fillRect(Math.random()*80,Math.random()*80,2,2)
+ if(!glitter)return c.toDataURL()
+ ctx.fillStyle=bands(['#28004355','#ffffff00','#ffffff38','#ffffffaa','#ffffff18','#ffffff00','#38004238','#ffffff28'])
+ ctx.fillRect(0,0,80,80)
+ for(let i=0;i<1750;i++){
+  const size=.4+Math.random()**2*1.9
+  ctx.fillStyle=Math.random()<.7?'white':'#180734'
+  ctx.globalAlpha=Math.random()**2
+  ctx.fillRect(Math.random()*80,Math.random()*80,size,size)
  }
  ctx.globalAlpha=1
- ctx.fillStyle='white'
- for(const [x,y] of [[12,15],[59,32],[29,63]]){
+ for(const [x,y,r] of [[12,15,7],[59,32,8],[29,63,6],[36,36,4],[70,68,5],[43,9,4],[8,49,4],[49,55,3]]){
+  const glow=ctx.createRadialGradient(x,y,0,x,y,r)
+  glow.addColorStop(0,'white')
+  glow.addColorStop(1,'#ffffff00')
+  ctx.fillStyle=glow
+  ctx.fillRect(x-r,y-r,r*2,r*2)
+  ctx.fillStyle='white'
   ctx.beginPath()
-  ctx.moveTo(x,y-6)
-  for(const [a,b] of [[1,-1],[5,0],[1,1],[0,6],[-1,1],[-5,0],[-1,-1]])ctx.lineTo(x+a,y+b)
+  ctx.moveTo(x,y-r)
+  for(const [a,b] of [[.18,-.18],[.8,0],[.18,.18],[0,1],[-.18,.18],[-.8,0],[-.18,-.18]])ctx.lineTo(x+r*a,y+r*b)
   ctx.fill()
  }
  return c.toDataURL()
 }
-const tiles=jewels.map(glitterTile)
-$('textures').innerHTML=tiles.map((src,i)=>'<pattern id="spark'+i+'" patternUnits="userSpaceOnUse" width="80" height="80"><image width="80" height="80" href="'+src+'"/></pattern>').join('')
+const rainbow=solids.length
+const tiles=[...jewels,null].map(hex=>paintTile(hex))
+const smoothRainbow=paintTile(null,false)
+function texture(id,src){
+ return '<pattern id="'+id+'" patternUnits="userSpaceOnUse" width="80" height="80"><image width="80" height="80" href="'+src+'"/></pattern>'
+}
+$('textures').innerHTML=texture('rainbow',smoothRainbow)+tiles.map((src,i)=>texture('spark'+i,src)).join('')
 const choices={pencil:0,bucket:0,glitter:2,sticker:0,erase:null}
 const brush=()=>mode==='pencil'||mode==='glitter'||mode==='erase'
 function choose(i){
  const erase=i===null
  if(!erase)choices[mode]=i
  const glitter=mode==='glitter'
- color=erase?'white':glitter?'url(#spark'+i+')':'#'+solids[i]
- document.documentElement.style.setProperty('--paint',glitter&&!erase?'url('+tiles[i]+')':color)
+ color=erase?'white':glitter?'url(#spark'+i+')':i===rainbow?'url(#rainbow)':'#'+solids[i]
+ document.documentElement.style.setProperty('--paint',glitter&&!erase?'url('+tiles[i]+')':i===rainbow?'url('+smoothRainbow+')':color)
  select('colors',erase?null:$('colors').children[i])
  $('localErase').setAttribute('aria-pressed',erase)
  art.classList.toggle('peel',erase&&mode==='sticker')
@@ -2205,6 +2267,11 @@ function palette(){
   b.style.background=stickers?'#f6f0ff':glitter?'url('+tiles[i]+') center/cover':'#'+hex
   if(stickers)b.innerHTML='<svg viewBox="-34 -34 68 68">'+decal(i)+'</svg>'
  })
+ if(!stickers){
+  const b=button('colors',glitter?'반짝이 무지개색':'무지개색',()=>choose(rainbow))
+  b.className='rainbow'
+  b.style.background='url('+(glitter?tiles[rainbow]:smoothRainbow)+') center/cover'
+ }
  choose(choices[mode])
 }
 $('localErase').onclick=()=>choose(null)
@@ -2217,16 +2284,46 @@ function change(from,to){if(!from.length)return;to.push(art.innerHTML);art.inner
 $('undo').onclick=()=>change(state.past,state.future)
 $('redo').onclick=()=>change(state.future,state.past)
 function remember(){if(state.past.length>=60)state.past.shift();state.past.push(art.innerHTML);state.future=[];refresh()}
-function areas(){return [...art.querySelectorAll('[fill]')].filter(a=>!a.closest('[pointer-events]')&&!['none',ink].includes(a.getAttribute('fill')))}
+function paintable(shape){
+ return shape.hasAttribute('fill') && !shape.closest('[pointer-events]') &&
+   !['none',ink].includes(shape.getAttribute('fill'))
+}
+// Keep artwork numbering independent of the shared background.
+function areas(){
+ return [...art.querySelectorAll('[fill]:not(.paper)')].filter(paintable)
+}
 const tip=$('tip')
+// Change only the viewport. All marks remain in the original 700 × 550 coordinates.
+const scales = [1, 1.5, 2, 3]
+let level = 0, centerX = 350, centerY = 275, moving = false, drag = null
+function moveMode(on) {
+ moving = on && level > 0
+ drag = null
+ tip.hidden = true
+ $('pan').setAttribute('aria-pressed', moving)
+ art.style.touchAction = moving || brush() ? 'none' : 'manipulation'
+ art.style.cursor = moving ? 'grab' : brush() ? 'none' : 'crosshair'
+}
+function setView(next) {
+ level = next
+ const w = 700/scales[level], h = 550/scales[level]
+ centerX = Math.max(w/2, Math.min(700-w/2, centerX))
+ centerY = Math.max(h/2, Math.min(550-h/2, centerY))
+ art.setAttribute('viewBox', [centerX-w/2, centerY-h/2, w, h].join(' '))
+ $('smaller').disabled = $('pan').disabled = !level
+ $('larger').disabled = level === scales.length-1
+ if(!level) moveMode(false)
+}
+$('larger').onclick=()=>setView(level+1)
+$('smaller').onclick=()=>setView(level-1)
+$('pan').onclick=()=>moveMode(!moving)
 function tool(next){
  mode=next
  tip.hidden=true
  for(const id of Object.keys(choices))$(id).setAttribute('aria-pressed',mode===id)
  palette()
  $('sizes').hidden=!brush()
- art.style.touchAction=brush()?'none':'manipulation'
- art.style.cursor=brush()?'none':'crosshair'
+ moveMode(false)
 }
 for(const id of Object.keys(choices))$(id).onclick=()=>tool(id)
 for(const [i,d] of [10,24,48].entries()){
@@ -2265,9 +2362,16 @@ function createRegion(shape){
  return shape.nextElementSibling
 }
 art.onpointerdown=ev=>{
+ if(moving){
+  if(drag || ev.button!==0)return
+  art.setPointerCapture(ev.pointerId)
+  drag={id:ev.pointerId,x:ev.clientX,y:ev.clientY}
+  art.style.cursor='grabbing'
+  return
+ }
  if(!brush()||ev.button!==0||activeId!=null)return
  const shape=ev.target
- if(!areas().includes(shape))return
+ if(!paintable(shape))return
  const erasing=color==='white'
  let region=shape.nextElementSibling
  if(!region?.classList.contains('region'))region=null
@@ -2297,6 +2401,16 @@ art.onpointerdown=ev=>{
  }
 }
 art.onpointermove=ev=>{
+ if(moving){
+  if(drag?.id!==ev.pointerId)return
+  const scale=art.getScreenCTM().a
+  centerX+=(drag.x-ev.clientX)/scale
+  centerY+=(drag.y-ev.clientY)/scale
+  drag.x=ev.clientX
+  drag.y=ev.clientY
+  setView(level)
+  return
+ }
  if(!brush()||(activeId!=null&&ev.pointerId!==activeId))return
  const pos=point(ev)
  if(stroke){
@@ -2307,9 +2421,11 @@ art.onpointermove=ev=>{
 }
 art.onpointerleave=()=>tip.hidden=true
 art.onlostpointercapture=ev=>{
+ if(drag?.id===ev.pointerId)moveMode(true)
  if(ev.pointerId===activeId){stroke=null;activeId=null;tip.hidden=true}
 }
 art.onclick=ev=>{
+ if(moving)return
  const t=ev.target
  if(mode==='sticker'){
   if(color==='white'){
@@ -2322,7 +2438,7 @@ art.onclick=ev=>{
   const clamp=(n,max)=>Math.min(max-32,Math.max(32,n))
   art.insertAdjacentHTML('beforeend','<g class="stamp" pointer-events="none" transform="translate('+clamp(x,700)+' '+clamp(y,550)+')">'+decal(choices.sticker)+'</g>')
  }
- if(mode==='bucket'&&areas().includes(t)){
+ if(mode==='bucket'&&paintable(t)){
   const region=t.nextElementSibling
   const gaps=region?.matches('.region')?region.querySelectorAll('.gap'):[]
   if(!gaps.length&&t.getAttribute('fill')===color)return
@@ -2331,8 +2447,9 @@ art.onclick=ev=>{
   t.setAttribute('fill',color)
  }
 }
-$('clearAll').onclick=()=>{remember();art.querySelectorAll('.region,.stamp').forEach(r=>r.remove());areas().forEach(a=>a.setAttribute('fill','white'))}
+$('clearAll').onclick=()=>{remember();art.querySelectorAll('.region,.stamp').forEach(r=>r.remove());art.querySelectorAll('[fill]').forEach(a=>{if(paintable(a))a.setAttribute('fill','white')})}
 $('save').onclick=()=>{let img=new Image(),c=document.createElement('canvas'),ctx=c.getContext('2d');c.width=2100;c.height=1650;img.onload=()=>{ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);let a=document.createElement('a');a.download='나의 색칠놀이.png';a.href=c.toDataURL();a.click()};const copy=art.cloneNode(true)
+ copy.setAttribute('viewBox','0 0 700 550')
  const defs=$('textures').cloneNode(true)
  for(const node of [...defs.children])if(!copy.innerHTML.includes('#'+node.id+')'))node.remove()
  copy.prepend(defs)
@@ -2369,6 +2486,7 @@ for (const category of ['전체', ...categories]) {
 }
 
 function route() {
+  setView(0)
   if (state) state.html = art.innerHTML
   tip.hidden = true
   const drawing = drawings.get(location.hash.slice(1))
@@ -2383,7 +2501,9 @@ function route() {
   }
 
   if (!sessions.has(drawing.id)) {
-    sessions.set(drawing.id, {html: outlined(drawing.artwork, 5.5), past: [], future: []})
+    // One editable sheet behind the opaque shapes, also included in history and PNGs.
+    const paper = '<rect class="paper" width="700" height="550" fill="white"/>'
+    sessions.set(drawing.id, {html: paper + outlined(drawing.artwork, 5.5), past: [], future: []})
   }
   state = sessions.get(drawing.id)
   $('drawingName').textContent = drawing.name
