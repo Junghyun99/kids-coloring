@@ -10,9 +10,22 @@ for (const drawing of drawings.values()) {
     galleryScroll = window.scrollY
     location.hash = drawing.id
   })
+  card.dataset.category = drawing.category
   card.style.setProperty('--paper', drawing.background)
   card.innerHTML = `<svg aria-hidden="true" viewBox="0 0 700 550">${outlined(drawing.preview, 8)}</svg>
     <span>${drawing.name}<b aria-hidden="true">→</b></span>`
+}
+
+const categories = new Set([...drawings.values()].map(drawing => drawing.category))
+for (const category of ['전체', ...categories]) {
+  const tab = button('themes', category, () => {
+    select('themes', tab)
+    for (const card of $('gallery').children) {
+      card.hidden = category !== '전체' && card.dataset.category !== category
+    }
+  })
+  tab.textContent = category
+  tab.setAttribute('aria-pressed', category === '전체')
 }
 
 function route() {

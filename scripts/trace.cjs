@@ -107,7 +107,7 @@ const anchor='<script src="js/palette.js"></script>'
 if(!index.includes(anchor)) throw Error('Missing palette script')
 if(!index.includes(tag)) index=index.replace(anchor,tag+'\n'+anchor)
 const js=marker+'\n{\n  const artwork = `'+artwork+'`\n  registerDrawing({ ...'+
-  JSON.stringify({id,name,background})+', artwork,\n'+
+  JSON.stringify({id,name,background,category:config.category})+', artwork,\n'+
   '    preview: artwork.replace(/data-color="(#[a-f0-9]+)" fill="white"/g, \'fill="$1"\')\n  })\n}\n'
 fs.writeFileSync(output+'.svg',svg(artwork))
 fs.writeFileSync(output+'.js',js)

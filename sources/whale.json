@@ -1,0 +1,23 @@
+{
+  "name": "고래",
+  "background": "#fff2cd",
+  "minArea": 18,
+  "locked": [
+    11,
+    13
+  ],
+  "colors": {
+    "2": "77cafa",
+    "3": "ffffff",
+    "5": "77cafa",
+    "6": "77cafa",
+    "7": "77cafa",
+    "15": "f89cbc",
+    "16": "ffffff",
+    "17": "bde8ff",
+    "18": "ffffff",
+    "19": "bde8ff"
+  },
+  "expected": 10,
+  "category": "동물"
+}

@@ -1,0 +1,18 @@
+{
+  "name": "무",
+  "background": "#e2f7ff",
+  "minArea": 18,
+  "locked": [],
+  "colors": {
+    "1": "58bc78",
+    "2": "a5d65a",
+    "3": "58bc78",
+    "4": "bde8ff",
+    "5": "bde8ff",
+    "6": "fff1b2",
+    "7": "a5d65a",
+    "8": "58bc78"
+  },
+  "expected": 8,
+  "category": "채소"
+}

@@ -1,0 +1,21 @@
+{
+  "name": "배추",
+  "background": "#ffe8ee",
+  "minArea": 18,
+  "locked": [
+    8,
+    9
+  ],
+  "colors": {
+    "1": "58bc78",
+    "2": "a5d65a",
+    "3": "fff1b2",
+    "4": "a5d65a",
+    "5": "58bc78",
+    "6": "58bc78",
+    "10": "ff994f",
+    "11": "f89cbc"
+  },
+  "expected": 8,
+  "category": "채소"
+}

@@ -9,7 +9,7 @@ function button(parent,name,action){let b=document.createElement('button');b.tit
 function select(parent,b){for(let a of $(parent).children)a.setAttribute('aria-pressed',a===b)}
 
 const drawings = new Map()
-function registerDrawing({id, name, artwork, preview = artwork, background = '#fff1ce'}) {
+function registerDrawing({id, name, category = '동물', artwork, preview = artwork, background = '#fff1ce'}) {
   if (!/^[a-z0-9-]+$/.test(id) || drawings.has(id)) throw new Error('Invalid drawing ID: ' + id)
-  drawings.set(id, {id, name, artwork, preview, background})
+  drawings.set(id, {id, name, category, artwork, preview, background})
 }

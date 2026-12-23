@@ -129,3 +129,14 @@ nav{margin:14px auto}
   #back {padding:8px;font-size:14px;gap:4px}
   #drawingName {font-size:18px}
 }
+
+#themes {display:flex;justify-content:center;gap:8px;margin:-8px auto 26px;flex-wrap:wrap}
+#themes button {padding:9px 18px;border-radius:24px;font-size:17px}
+#themes button[aria-pressed=true] {background:#7152cf;color:white;border-color:#7152cf;box-shadow:0 3px #5239ad}
+#gallery button[hidden] {display:none}
+@media(max-width:600px){
+  #themes {gap:4px}
+  #themes button {font-size:14px;padding:8px 7px}
+  #gallery span {font-size:15px;word-break:keep-all}
+  #gallery b {flex-shrink:0}
+}

@@ -1,0 +1,75 @@
+/* Touch layout for the standalone mobile edition. */
+body {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+           env(safe-area-inset-bottom) env(safe-area-inset-left);
+  -webkit-text-size-adjust: 100%;
+}
+button, #art { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none }
+#home {padding:24px 0}
+#themes {position:sticky;top:0;z-index:1;background:#fff8e8;padding:10px 0;margin-bottom:12px}
+#themes button {min-height:42px}
+#editor button {touch-action:manipulation}
+@media (max-width:880px) {
+  main {width:96%}
+  #gallery span {gap:3px}
+  #editor header {height:60px}
+  #drawingName {text-align:center;font-size:16px;word-break:keep-all}
+  #back,#save,nav button {min-height:40px;padding:6px;font-size:13px}
+  section>div {display:contents}
+  section {gap:12px}
+  article {grid-row:1;width:min(100%, max(290px, calc((100dvh - 378px)*1.2727)));margin:auto}
+  #tools {grid-row:2;margin:0;gap:6px}
+  #tools>button {min-height:50px}
+  #sizes button {height:38px;width:44px}
+  #sizes {gap:12px}
+  #colors button {width:min(9.2vw,44px)}
+  #colors {gap:12px 4px}
+  nav {grid-row:4;margin:0 0 10px;gap:8px}
+  nav button {flex:1;white-space:nowrap}
+}
+@media (max-width:360px) {
+  #themes button {font-size:13px;padding:6px}
+  nav button,#back,#save {font-size:12px;padding:4px}
+  #tools>button {font-size:12px}
+  #colors button {width:8.6vw}
+  #editor header {height:53px}
+  #drawingName {font-size:14px}
+  section {gap:9px}
+  #tools>button {min-height:44px}
+}
+@media (orientation:landscape) and (max-height:600px) {
+  main {width:97%}
+  #gallery {grid-template-columns:repeat(4,minmax(0,1fr))}
+  #gallery span {font-size:14px}
+  #editor:not([hidden]) {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+    grid-template-rows:52px auto;gap:5px 12px;
+  }
+  #editor header {height:auto;gap:5px}
+  #drawingName {font-size:15px;text-align:center;word-break:keep-all}
+  #back,#save,nav button {font-size:13px;min-height:37px;padding:4px 7px;gap:3px;white-space:nowrap}
+  section,section>div {display:contents}
+  nav {grid-area:1/2;margin:0;gap:6px}
+  article,#tools,section>aside:last-child {grid-area:2/1/3/3;align-self:center}
+  article {width:min(calc(100% - 252px), calc((100dvh - 70px)*1.2727));max-width:none;margin:auto}
+  #tools {justify-self:start;flex-direction:column;flex-wrap:nowrap;gap:6px;width:110px;margin:0}
+  #tools>button {width:100%;flex:none;min-height:clamp(34px,10dvh,52px);padding:3px;flex-direction:row;font-size:14px}
+  #sizes {flex-basis:auto;margin:0;gap:4px}
+  #sizes button {width:34px;height:34px}
+  section>aside:last-child {justify-self:end;width:121px;display:flex;flex-direction:column;padding:9px;gap:10px}
+  aside h2 {display:none}
+  #colors {grid-template-columns:repeat(2,1fr);gap:clamp(8px,2.6dvh,14px) 15px}
+  #colors button {width:clamp(24px,calc((100dvh - 194px)/6),42px);font-size:18px}
+  #colors button[aria-pressed=true] {outline-offset:1px}
+  #localErase {width:100%;margin:0;padding:5px;font-size:13px}
+}
+#colors {align-items:center}
+#colors button {min-height:0;line-height:1}
+@media(max-width:360px),(orientation:landscape) and (max-height:380px){
+  #colors button {font-size:17px}
+}
+@media(orientation:landscape) and (max-width:650px){
+  nav button svg {display:none}
+  #drawingName {font-size:13px}
+  #back,#save,nav button {padding:4px;font-size:12px}
+}

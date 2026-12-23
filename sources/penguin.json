@@ -1,0 +1,29 @@
+{
+  "name": "펭귄",
+  "background": "#e2f7ff",
+  "minArea": 18,
+  "locked": [
+    7,
+    9
+  ],
+  "colors": {
+    "1": "394159",
+    "2": "ffffff",
+    "6": "bde8ff",
+    "11": "ff994f",
+    "12": "f89cbc",
+    "13": "77cafa",
+    "14": "394159",
+    "15": "ffffff",
+    "16": "bde8ff",
+    "17": "ffffff",
+    "18": "ff994f",
+    "19": "ff994f",
+    "21": "77cafa",
+    "22": "77cafa",
+    "23": "bde8ff",
+    "24": "bde8ff"
+  },
+  "expected": 16,
+  "category": "동물"
+}

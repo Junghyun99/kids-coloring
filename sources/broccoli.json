@@ -1,0 +1,22 @@
+{
+  "name": "브로콜리",
+  "background": "#ffe8ee",
+  "minArea": 18,
+  "locked": [
+    16,
+    17
+  ],
+  "colors": {
+    "1": "58bc78",
+    "2": "a5d65a",
+    "3": "77cafa",
+    "5": "bde8ff",
+    "6": "77cafa",
+    "7": "77cafa",
+    "14": "bde8ff",
+    "19": "77cafa",
+    "21": "f89cbc"
+  },
+  "expected": 9,
+  "category": "채소"
+}
