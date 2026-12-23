@@ -49,3 +49,17 @@ registerDrawing({
 `kids-coloring.html`을 다운로드해 브라우저로 열면 됩니다. CSS와 JavaScript, 도안이 모두 포함되어 있습니다.
 
 개발할 때는 원본 파일을 수정하고 프로젝트 폴더에서 `python3 scripts/build.py`를 실행해 `kids-coloring.html`을 다시 만드세요. 생성한 파일도 원본과 함께 커밋합니다.
+
+## 선화 PNG에서 SVG 도안 만들기
+
+이 저장소의 Codex 스킬 [coloring-page](.agents/skills/coloring-page/SKILL.md)는 이미지 생성, 영역 검수, 등록과 테스트 순서를 안내합니다. 예를 들어 `$coloring-page 아기 공룡 도안을 만들고 색칠 테스트까지 해줘`라고 요청하세요.
+
+PNG가 있으면 변환과 테스트에 LLM이나 API 키가 필요 없습니다. Node.js 18 이상, ImageMagick 6의 identify와 convert, Python 3을 사용합니다. 브라우저 테스트에는 Python Playwright와 Chromium이 필요합니다. 시스템 Chromium이 없다면 Playwright의 Chromium을 설치하세요.
+
+```sh
+node scripts/trace.cjs puppy
+node scripts/trace.cjs puppy --write
+python3 scripts/check_page.py puppy
+```
+
+첫 명령은 검토용 SVG와 영역 좌표를 만듭니다. 두 번째 명령은 설정에 따라 도안을 생성하고 앱과 단일 HTML을 갱신합니다. 세 번째 명령은 단일 HTML에서 지정한 두 지점을 검사합니다. 전체 설정 예시는 [강아지 설정](sources/puppy.json)을 참고하세요. 새 원본을 사용할 때는 윤곽 번호와 경계 보정 좌표를 다시 확인하세요.
