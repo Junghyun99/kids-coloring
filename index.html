@@ -1,0 +1,255 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>알록달록 색칠놀이</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(#efddbc 1px,transparent 1.5px) 0 0/22px 22px,#fff8e8;color:#443735;font: bold 18px system-ui,sans-serif}main{width:min(1160px,94%);margin:auto}header,nav,button,h1{display:flex;align-items:center;justify-content:center;gap:9px}header{justify-content:space-between;height:105px}h1{font-size:32px;letter-spacing:-2px;font-weight:1000;-webkit-text-stroke:1px}button{cursor:pointer;font:inherit;color:inherit;background:white;border:2px solid #eadfcf;border-radius:18px;padding:11px 18px;box-shadow:0 3px #e9dcca;touch-action:manipulation}button:hover{filter:brightness(.96)}button:active{transform:translateY(2px)}#save{background:#7357dc;color:white;border-color:#7357dc;box-shadow:0 4px #5239ad}section{display:grid;grid-template-columns:154px 1fr 182px;gap:24px;align-items:start}aside,article{background:white;border:2px solid #eee2cf;border-radius:28px;box-shadow:0 6px #efdfc6;padding:18px;text-align:center}h2{margin:0 0 16px;font-size:21px;letter-spacing:-1px}#gallery{display:grid;gap:13px}#gallery button{padding:3px;background:#fff9ed;box-shadow:none;border-color:#f4eadd}#gallery button[aria-pressed=true]{border:3px solid #9872ff;background:#f4eeff;padding:2px}#gallery svg{width:100%;height:clamp(87px,12vh,116px)}article{position:relative;padding:10px;display:grid;place-items:center;height:clamp(505px,70vh,720px)}article:before,article:after{content:'';position:absolute;top:0;left:4%;width:95px;height:29px;background:repeating-linear-gradient(90deg,#ffda74aa 0 10px,#ffe696aa 10px 19px);transform:rotate(-13deg)}article:after{left:auto;right:4%;transform:rotate(13deg)}#art{width:100%;height:100%;position:absolute;cursor:crosshair;touch-action:manipulation}#colors{display:grid;grid-template-columns:1fr 1fr;gap:14px;justify-items:center}#colors button{width:clamp(43px,6.2vh,56px);aspect-ratio:1;padding:0;border:0;border-radius:50%;box-shadow:inset 0 -4px #0001;color:white;font-size:26px}#colors button[aria-pressed=true]{outline:3px solid var(--color);outline-offset:3px}#localErase{margin:20px auto 4px;width:100%;padding:10px 0;background:#fff6ed}#localErase[aria-pressed=true]{border-color:#9261ed}nav{margin:21px auto;gap:12px}nav button{font-size:16px}button:disabled{opacity:.55;cursor:default}
+@media(max-width:880px){section{grid-template-columns:1fr;gap:14px}header{height:74px}h1{font-size:20px;gap:4px}h1 svg{width:37px}#save,nav button{padding:8px;font-size:14px;gap:4px}aside{padding:9px;border-radius:19px}h2{display:none}#gallery{grid-template-columns:repeat(4,1fr);gap:7px}#gallery svg{height:57px}section>aside:last-child{grid-row:3;display:flex;align-items:center;gap:8px}#colors{flex:1;grid-template-columns:repeat(6,1fr);gap:10px 5px}#colors button{width:min(8.6vw,45px)}#localErase{width:52px;margin:0;flex-direction:column;font-size:13px}article{height:auto;aspect-ratio:1.2}article:before,article:after{width:54px;height:17px}nav{margin:12px auto 0;gap:6px}}
+article{overflow:hidden;aspect-ratio:700/550;height:auto;border-radius:24px}
+article:before,article:after{display:none}
+#tools,#sizes{display:flex;align-items:center;justify-content:center;gap:9px}
+#tools{margin-bottom:16px}
+#tools button{font-size:17px;padding:10px 16px}
+#tools button[aria-pressed=true]{background:#f1ebff;border-color:#946ef2;color:#6543bd;box-shadow:0 3px #cebafa}
+#sizes button{width:44px;height:44px;padding:0;border-radius:50%}
+#sizes i{border-radius:50%;width:var(--d);height:var(--d);background:var(--paint)}
+#sizes{margin-left:10px}
+#sizes.muted{opacity:.55}
+@media(min-width:881px){header{height:85px}article{max-width:max(550px,calc((100vh - 230px)*1.2727));margin:auto}nav{margin:14px auto}}
+#tip{position:fixed;pointer-events:none;border-radius:50%;transform:translate(-50%,-50%);border:1px solid #333;box-shadow:0 0 0 1px white;background:var(--paint);opacity:.65}
+@media(max-width:880px){#tools,#sizes{gap:5px}#tools{margin-bottom:10px}#tools button{font-size:14px;padding:9px 8px;gap:4px}#sizes button{width:36px;height:36px;padding:0}#sizes{margin-left:1px}}
+#sizes[hidden]{display:none}
+#colors:not(.stickers) button[aria-pressed=true]:after{content:'✓';text-shadow:0 1px 4px #0007}
+.stickers svg{width:90%;filter:drop-shadow(0 1px 1px #65389644)}
+.peel .stamp{pointer-events:all}
+#tools{flex-wrap:wrap}
+#tools>button{padding:10px;gap:5px}
+@media(max-width:1100px){#tools>button{font-size:14px;padding:9px 6px}#tools,#sizes{gap:5px}#sizes{margin:0}}
+@media(max-width:600px){#tools>button{flex:1;flex-direction:column;font-size:13px;white-space:nowrap;padding:5px 2px}#sizes{flex-basis:100%;margin-top:4px}#sizes button{height:32px;width:42px}#tools>button svg{width:19px;height:19px}}
+#colors[hidden],#localErase[hidden]{display:none}
+#hint{font-size:16px;line-height:1.6;word-break:keep-all;margin:0 auto}
+#erase[aria-pressed=true]~#sizes i{box-shadow:0 0 0 2px #9575dc}
+#tools>button{padding-inline:7px}
+@media(max-width:1150px){#tools>button{flex-direction:column;font-size:13px;padding:6px 4px;gap:3px;flex:1;white-space:nowrap}}
+@media(max-width:880px){#localErase{font-size:12px;word-break:keep-all}}
+</style>
+<svg width="0" height="0" style="position:absolute"><defs id="textures"></defs></svg><main><header><h1><svg width="60" height="48" viewBox="0 0 60 48"><g fill="none" stroke-width="8" stroke-linecap="round"><path d="M5 37a25 28 0 0150 0" stroke="#ff7168"/><path d="M13 37a17 20 0 0134 0" stroke="#ffcb43"/><path d="M21 37a9 12 0 0118 0" stroke="#4ccabb"/></g></svg><span style="color:#ff7268">알<b style="color:#ffae28">록</b><b style="color:#36ba93">달</b><b style="color:#6487ef">록</b></span> 색칠놀이</h1><button id="save">저장하기</button></header>
+<section><aside><h2>그림 선택</h2><div id="gallery"></div></aside>
+<div><div id="tools"><button id="pencil">색연필</button><button id="bucket">물통</button><button id="glitter">반짝이풀</button><button id="sticker">스티커</button><button id="erase">지우개</button><div id="sizes" aria-label="도구 굵기" role="group"></div></div><article><svg xmlns="http://www.w3.org/2000/svg" id="art" viewBox="0 0 700 550"></svg></article><nav><button id="undo">되돌리기</button><button id="redo">다시하기</button><button id="clearAll">모두 지우기</button></nav></div>
+<aside><h2 id="paletteTitle">색깔 선택</h2><div id="colors"></div><button id="localErase"></button><p id="hint" hidden>처음 누른 칸 안에서만 지워져요.</p></aside></section></main><div id="tip" hidden></div>
+<script>
+const $=id=>document.getElementById(id),art=$('art'),ink='#332d30'
+for(let [id,d] of Object.entries({glitter:'M10 3Q11 11 19 12Q11 13 10 21Q9 13 1 12Q9 11 10 3ZM19 2v5m-2.5-2.5h5M20 17v4m-2-2h4',sticker:'M21 13V8Q21 3 16 3H8Q3 3 3 8V16Q3 21 8 21H13L21 13H16Q13 13 13 16V21M8 8v1m7-1v1M7 13q2 2 4 1',pencil:'M3 21l5-1L21 7l-4-4L4 16zM14 6l4 4M4 16l4 4',bucket:'M2 12l9-9 9 9-9 9zM3 12h16M5 2l6 7M21 16q-4 6 0 6t0-6',save:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',undo:'M9 4 3 10l6 6M3 10h11q8 0 6 10',redo:'M15 4l6 6-6 6m6-6H10q-8 0-6 10',clearAll:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',erase:'M3 14 14 3q1-1 2 0l5 5q1 1 0 2L10 21H8l-5-5q-1-1 0-2M8 9l7 7M9 21h12'}))$(id).insertAdjacentHTML('afterbegin','<svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="'+d+'"/></svg>')
+const p=(d,f='white')=>`<path fill="${f}" d="${d}"/>`,e=(x,y,r,h=r,f='white')=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${h}" fill="${f}"/>`,line=d=>p(d,'none'),pair=fn=>fn(1)+fn(-1),g=(x,y,s,a)=>`<g transform="translate(${x} ${y}) scale(${s})">${a}</g>`,fixed=a=>'<g pointer-events="none" stroke="none">'+a+'</g>'
+const face=pair(i=>e(i*66,0,15,21,ink)+fixed(e(i*66-4,-7,5)+e(i*94,29,20,11,'#ffb5ba')))+line('M-24 23Q-12 39 0 22Q12 39 24 23')+p('M-7 14Q0 10 7 14L0 21Z',ink)
+const cloud='M-55 0C-83 0-81-43-48-41C-41-87 22-83 27-47C66-58 84-2 48 0Z'
+const flower= g(0,0,1,line('M0 0V95')+pair(i=>g(0,0,1,`<g transform="scale(${i} 1)">`+p('M0 81Q-38 85-43 49Q-8 47 0 81Z')+'</g>'))+p('M-18-23C-18-57 21-57 18-23C51-34 57 8 28 10C51 41 7 55 0 28C-13 56-50 35-28 10C-62 5-44-35-18-23Z')+e(0,0,15))
+const scene=g(110,129,.94,p(cloud))+g(367,90,.65,p(cloud))+g(571,100,1,Array.from({length:10},(_,i)=>`<g transform="rotate(${36*i})">${line('M0-62V-78')}</g>`).join('')+e(0,0,49)+line('M-21-5v6M21-5v6M-8 9Q0 20 8 9'))+line('M35 459Q72 437 158 441Q350 415 539 441Q632 437 665 459M65 501l-8-13m16 12 6-10m482 20-6-12m14 11 7-13M160 379l-9-15m18 14 6-11M628 316l-8-13m16 12 7-15')+g(108,354,.94,flower)+g(602,388,.82,flower)+g(172,457,.55,flower)
+const cat=p('M425 450Q524 471 502 380C489 333 550 320 553 379Q571 512 426 489Z')+line('M502 380Q525 397 553 379')
+const ears=[pair(i=>g(i*91,-65,1,`<g transform="scale(${i} 1)">`+p('M-63-26Q16-108 37-86Q57-61 53 39Z')+p('M-16-32L24-60L31-4Z','#ffbfbd')+'</g>')),pair(i=>g(i*64,-97,1,e(0,0,37,105)+e(0,0,18,81,'#ffbfbd'))),pair(i=>e(i*109,-78,54)+e(i*109,-78,30)),pair(i=>e(i*110,-12,76,101))]
+const animal=k=>g(345,272,1,e(0,139,106,105)+e(0,155,62,75)+pair(i=>e(i*84,200,46,34)+e(i*78,118,29,51))+ears[k]+(k===0?p('M-143-45Q-124-70-91-80Q0-118 91-80Q124-70 143-45C211 162-211 162-143-45Z'):e(0,0,154,111))+face+(k===0?pair(i=>line(`M${i*122} 17l${i*55}-9M${i*124} 37l${i*50} 12`))+line('M-25-98l5 22M0-99v29M25-98l-5 22'):'')+g(0,108,1,p('M0 0Q-71-60-50 26Q-46 38 0 9Q46 38 50 26Q71-60 0 0Z','#ffd450')+e(0,3,15,15,'#ffaa39')))
+const names=['고양이','토끼','곰돌이','강아지'],states=names.map((name,k)=>({html:'<g stroke="'+ink+'" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round">'+(k===1?scene.replace(g(367,90,.65,p(cloud)),''):scene)+(k===0?cat:'')+animal(k)+'</g>',past:[],future:[]}))
+let state,color,mode='pencil',width=24,stroke,activeId
+function button(parent,name,action){let b=document.createElement('button');b.title=name;b.setAttribute('aria-label',name);b.onclick=action;$(parent).append(b);return b}
+function select(parent,b){for(let a of $(parent).children)a.setAttribute('aria-pressed',a===b)}
+states.forEach((s,k)=>{let b=button('gallery',names[k],()=>{if(state)state.html=art.innerHTML;state=s;art.innerHTML=s.html;select('gallery',b);refresh()});b.innerHTML='<svg viewBox="140 55 410 470"><g stroke="'+ink+'" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">'+animal(k).replaceAll('fill="white"','fill="'+['#ffb45e','#fff','#ca9361','#ffe1ac'][k]+'"')+'</g></svg>';if(!k)b.click()})
+const solids='ff5259 ff922f ffcd27 96d948 31bf78 36ccca 4ebaff 4874ef 9860eb ff78b2 a66e4f 39363b'.split(' ')
+const jewels='ec1851 ff6e06 ffa000 89bd00 00ad68 00c6c4 1392ee 354bdd 9228dc f526aa b4bfd3 343450'.split(' ')
+const labels='빨강 주황 노랑 연두 초록 청록 하늘 파랑 보라 분홍 갈색 검정'.split(' ')
+const decals=[
+ ['하트','#ff4778','M0 24C-56-14-12-37 0-14C12-37 56-14 0 24Z'],
+ ['별','#ffbd10','M0-26 8-9 27-7 13 6 17 25 0 16-17 25-13 6-27-7-8-9Z'],
+ ['꽃','#ff85b8','M-9-13C-10-32 10-32 9-13C27-23 33 0 15 4C34 17 11 31 0 15C-11 31-34 17-15 4C-33 0-27-23-9-13Z',e(0,0,8,8,'#ffde44')],
+ ['달','#ffc338','M8-24A25 25 0 1 0 24 10Q-9 15 8-24Z'],
+ ['나비','#af83ff','M0-4C-35-45-32 5-16 3C-31 21-11 30 0 9C11 30 31 21 16 3C32 5 35-45 0-4Z',e(0,1,4,13,'#613798')],
+ ['웃는 얼굴','#ffdc39','M0-25a25 25 0 1 0 .1 0Z','<path d="M-9-8v5M9-8v5M-12 6Q0 21 12 6" stroke="#643d23" fill="none" stroke-width="4"/>'],
+ ['리본','#fc4978','M0-3Q-32-36-24 12Q-22 19-7 10L-15 25L0 19L15 25L7 10Q22 19 24 12Q32-36 0-3Z',e(0,0,7,7,'#ffabbd')],
+ ['네잎클로버','#20be7b','M0-15C-15-38-37-14-15 0C-37 14-15 38 0 15C15 38 37 14 15 0C37-14 15-38 0-15Z'],
+ ['반짝이','#ffad17','M0-26Q3-3 24 0Q3 3 0 26Q-3 3-24 0Q-3-3 0-26Z'],
+ ['보석','#44beff','M-25-7-14-21H14L25-7 0 23Z','<path d="M-25-7H25M-14-21-7-7 0 23 7-7 14-21" fill="none" stroke="white" stroke-width="2"/>'],
+ ['구름','#82caff','M-18 15C-34 14-29-9-16-7C-13-26 11-26 14-9C32-11 32 15 18 15Z'],
+ ['왕관','#ff9b21','M-20 18-26-16-10-5 0-22 10-5 26-16 20 18Z',e(0,4,5,5,'#fc4081')]
+]
+function decal(i){
+ const [,fill,d,detail='']=decals[i]
+ return '<g stroke-linejoin="round" stroke-linecap="round"><path d="'+d+'" fill="'+fill+'" stroke="white" stroke-width="6" paint-order="stroke"/>'+detail+'</g>'
+}
+function glitterTile(hex){
+ const c=document.createElement('canvas')
+ c.width=c.height=80
+ const ctx=c.getContext('2d')
+ ctx.fillStyle='#'+hex
+ ctx.fillRect(0,0,80,80)
+ for(let i=0;i<2400;i++){
+  ctx.fillStyle=Math.random()<.58?'white':'#180734'
+  ctx.globalAlpha=Math.random()**2*.92
+  ctx.fillRect(Math.random()*80,Math.random()*80,2,2)
+ }
+ ctx.globalAlpha=1
+ ctx.fillStyle='white'
+ for(const [x,y] of [[12,15],[59,32],[29,63]]){
+  ctx.beginPath()
+  ctx.moveTo(x,y-6)
+  for(const [a,b] of [[1,-1],[5,0],[1,1],[0,6],[-1,1],[-5,0],[-1,-1]])ctx.lineTo(x+a,y+b)
+  ctx.fill()
+ }
+ return c.toDataURL()
+}
+const tiles=jewels.map(glitterTile)
+$('textures').innerHTML=tiles.map((src,i)=>'<pattern id="spark'+i+'" patternUnits="userSpaceOnUse" width="80" height="80"><image width="80" height="80" href="'+src+'"/></pattern>').join('')
+const choices={pencil:0,bucket:0,glitter:2,sticker:0,erase:null}
+const brush=()=>mode==='pencil'||mode==='glitter'||mode==='erase'
+function choose(i){
+ const erase=i===null
+ if(!erase)choices[mode]=i
+ const glitter=mode==='glitter'
+ color=erase?'white':glitter?'url(#spark'+i+')':'#'+solids[i]
+ document.documentElement.style.setProperty('--paint',glitter&&!erase?'url('+tiles[i]+')':color)
+ select('colors',erase?null:$('colors').children[i])
+ $('localErase').setAttribute('aria-pressed',erase)
+ art.classList.toggle('peel',erase&&mode==='sticker')
+}
+function palette(){
+ const eraser=mode==='erase'
+ $('colors').hidden=$('localErase').hidden=eraser
+ $('hint').hidden=!eraser
+ $('paletteTitle').textContent='지우개'
+ $('localErase').textContent=mode==='sticker'?'떼기':mode==='bucket'?'칸 비우기':'덧칠 지우기'
+ if(eraser){choose(null);return}
+ const stickers=mode==='sticker', glitter=mode==='glitter'
+ $('paletteTitle').textContent=stickers?'스티커 선택':glitter?'반짝이 색상':'색깔 선택'
+ $('colors').replaceChildren()
+ $('colors').classList.toggle('stickers',stickers)
+ solids.forEach((hex,i)=>{
+  const name=stickers?decals[i][0]:glitter?'반짝이 '+({2:'금색',10:'은색'}[i]||labels[i]):labels[i]
+  const b=button('colors',name,()=>choose(i))
+  b.style.setProperty('--color',stickers?'#9261ed':'#'+(glitter?jewels[i]:hex))
+  b.style.background=stickers?'#f6f0ff':glitter?'url('+tiles[i]+') center/cover':'#'+hex
+  if(stickers)b.innerHTML='<svg viewBox="-34 -34 68 68">'+decal(i)+'</svg>'
+ })
+ choose(choices[mode])
+}
+$('localErase').onclick=()=>choose(null)
+function refresh(){$('undo').disabled=!state.past.length;$('redo').disabled=!state.future.length}
+function change(from,to){if(!from.length)return;to.push(art.innerHTML);art.innerHTML=from.pop();refresh()}
+$('undo').onclick=()=>change(state.past,state.future)
+$('redo').onclick=()=>change(state.future,state.past)
+function remember(){if(state.past.length>=60)state.past.shift();state.past.push(art.innerHTML);state.future=[];refresh()}
+function areas(){return [...art.querySelectorAll('[fill]')].filter(a=>!a.closest('[pointer-events]')&&!['none',ink].includes(a.getAttribute('fill')))}
+const tip=$('tip')
+function tool(next){
+ mode=next
+ tip.hidden=true
+ for(const id of Object.keys(choices))$(id).setAttribute('aria-pressed',mode===id)
+ palette()
+ $('sizes').hidden=!brush()
+ art.style.touchAction=brush()?'none':'manipulation'
+ art.style.cursor=brush()?'none':'crosshair'
+}
+for(const id of Object.keys(choices))$(id).onclick=()=>tool(id)
+for(const [i,d] of [10,24,48].entries()){
+ const b=button('sizes',['가는 선','보통 선','굵은 선'][i],()=>{
+  width=d
+  select('sizes',b)
+  if(!color)tool('pencil')
+ })
+ b.innerHTML='<i style="--d:'+ [7,15,25][i]+'px"></i>'
+ if(d===width)b.click()
+}
+function point(ev){
+ const matrix=art.getScreenCTM()
+ const {x,y}=new DOMPoint(ev.clientX,ev.clientY).matrixTransform(matrix.inverse())
+ if(ev.pointerType!=='touch'){
+  tip.hidden=false
+  tip.style.left=ev.clientX+'px'
+  tip.style.top=ev.clientY+'px'
+  tip.style.width=tip.style.height=width*matrix.a+'px'
+ }
+ return x.toFixed(1)+' '+y.toFixed(1)
+}
+// Keep strokes directly above their fill and below the outline and details.
+let nextId=0
+function createRegion(shape){
+ const id='region'+(++nextId)
+ const outline=shape.cloneNode(false)
+ outline.setAttribute('fill','none')
+ // Store strokes in page coordinates even inside scaled or mirrored groups.
+ const inverse=shape.parentNode.getScreenCTM().inverse().multiply(art.getScreenCTM())
+ shape.insertAdjacentHTML('afterend',
+  '<g class="region" pointer-events="none">'+
+  '<clipPath id="'+id+'">'+shape.outerHTML+'</clipPath>'+
+  '<g clip-path="url(#'+id+')"><g class="drawing" transform="'+DOMMatrix.fromMatrix(inverse)+'"></g></g>'+
+  outline.outerHTML+'</g>')
+ return shape.nextElementSibling
+}
+art.onpointerdown=ev=>{
+ if(!brush()||ev.button!==0||activeId!=null)return
+ const shape=ev.target
+ if(!areas().includes(shape))return
+ const erasing=color==='white'
+ let region=shape.nextElementSibling
+ if(!region?.classList.contains('region'))region=null
+ const deepErase=mode==='erase'
+ if(erasing&&!region&&(!deepErase||shape.getAttribute('fill')==='white'))return
+ art.setPointerCapture(ev.pointerId)
+ activeId=ev.pointerId
+ const start=point(ev)
+ remember()
+ const marks=(region||createRegion(shape)).querySelector('.drawing')
+ let layer=marks
+ if(erasing){
+  // Mask earlier marks only, revealing the original picture and bucket fills.
+  const id='mask'+(++nextId)
+  layer.innerHTML='<mask maskUnits="userSpaceOnUse" x="0" y="0" width="700" height="550" id="'+id+'"><rect width="700" height="550" fill="white"/></mask><g mask="url(#'+id+')">'+layer.innerHTML+'</g>'
+  layer=layer.firstElementChild
+ }
+ layer.insertAdjacentHTML('beforeend','<path fill="none" stroke="'+(erasing?'black':color)+'" stroke-width="'+width+'" stroke-linecap="round" stroke-linejoin="round" d="M'+start+'l0 0"/>')
+ stroke=layer.lastElementChild
+ // Mask earlier pencil marks and cover the bucket color until the next refill.
+ if(deepErase){
+  const gap=stroke.cloneNode(false)
+  gap.setAttribute('stroke','white')
+  gap.classList.add('gap')
+  marks.append(gap)
+  stroke.gap=gap
+ }
+}
+art.onpointermove=ev=>{
+ if(!brush()||(activeId!=null&&ev.pointerId!==activeId))return
+ const pos=point(ev)
+ if(stroke){
+  const path=stroke.getAttribute('d')+'L'+pos
+  stroke.setAttribute('d',path)
+  stroke.gap?.setAttribute('d',path)
+ }
+}
+art.onpointerleave=()=>tip.hidden=true
+art.onlostpointercapture=ev=>{
+ if(ev.pointerId===activeId){stroke=null;activeId=null;tip.hidden=true}
+}
+art.onclick=ev=>{
+ const t=ev.target
+ if(mode==='sticker'){
+  if(color==='white'){
+   const stamp=t.closest('.stamp')
+   if(stamp){remember();stamp.remove()}
+   return
+  }
+  const {x,y}=new DOMPoint(ev.clientX,ev.clientY).matrixTransform(art.getScreenCTM().inverse())
+  remember()
+  const clamp=(n,max)=>Math.min(max-32,Math.max(32,n))
+  art.insertAdjacentHTML('beforeend','<g class="stamp" pointer-events="none" transform="translate('+clamp(x,700)+' '+clamp(y,550)+')">'+decal(choices.sticker)+'</g>')
+ }
+ if(mode==='bucket'&&areas().includes(t)){
+  const region=t.nextElementSibling
+  const gaps=region?.matches('.region')?region.querySelectorAll('.gap'):[]
+  if(!gaps.length&&t.getAttribute('fill')===color)return
+  remember()
+  gaps.forEach(gap=>gap.remove())
+  t.setAttribute('fill',color)
+ }
+}
+$('clearAll').onclick=()=>{remember();art.querySelectorAll('.region,.stamp').forEach(r=>r.remove());areas().forEach(a=>a.setAttribute('fill','white'))}
+$('save').onclick=()=>{let img=new Image(),c=document.createElement('canvas'),ctx=c.getContext('2d');c.width=2100;c.height=1650;img.onload=()=>{ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);let a=document.createElement('a');a.download='나의 색칠놀이.png';a.href=c.toDataURL();a.click()};const copy=art.cloneNode(true)
+ const defs=$('textures').cloneNode(true)
+ for(const node of [...defs.children])if(!copy.innerHTML.includes('#'+node.id+')'))node.remove()
+ copy.prepend(defs)
+ img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(copy.outerHTML)}
+</script></html>
