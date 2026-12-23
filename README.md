@@ -15,3 +15,31 @@
 - 되돌리기와 다시하기로 수정하고 저장하기로 PNG를 내려받습니다.
 
 그림을 바꿔도 작업 내용은 유지됩니다. 새로고침하거나 창을 닫으면 초기화되므로 먼저 저장하세요.
+
+## 화면과 파일 구조
+
+첫 화면은 그림 목록입니다. 그림을 선택하면 전용 색칠판이 열립니다. **그림 목록** 버튼이나 브라우저 뒤로 가기로 돌아갈 수 있습니다. 도안별 주소는 `index.html#cat`처럼 고유 ID를 사용합니다.
+
+- `index.html`과 `styles.css`에서 화면 구성과 반응형 스타일을 관리합니다.
+- `drawings/`에는 주제별 도안이 있습니다.
+- `js/shared.js`는 SVG 도형 함수와 도안 등록 함수를 제공합니다.
+- `js/gallery.js`는 목록, 화면 이동, 도안별 작업 기록을 관리합니다.
+- `js/palette.js`와 `js/editor.js`는 팔레트, 색칠 도구와 PNG 저장을 담당합니다.
+
+## 도안 추가하기
+
+예를 들어 `drawings/space.js`를 만들고 다음 내용을 넣습니다.
+
+```js
+registerDrawing({
+  id: 'planet',
+  name: '행성',
+  background: '#ebe7ff',
+  artwork: '<circle cx="350" cy="275" r="180" fill="white"/>',
+  preview: '<circle cx="350" cy="275" r="180" fill="#b19aff"/>'
+})
+```
+
+`index.html`에서 `drawings/animals.js` 다음 줄에 `<script src="drawings/space.js"></script>`를 추가합니다. 같은 파일에서 여러 번 등록할 수 있습니다. 등록 순서로 목록이 만들어집니다.
+
+고유 ID는 영문 소문자, 숫자, 하이픈만 사용합니다. SVG 좌표 범위는 700 × 550입니다. 색칠할 도형마다 `fill="white"`를 명시하고, 선은 `fill="none"`으로 둡니다. 이동과 확대는 도형을 감싸는 그룹에 적용합니다. 미리보기인 `preview`를 생략하면 원본 도안이 표시됩니다. 직접 작성하거나 검토한 SVG만 사용하세요.

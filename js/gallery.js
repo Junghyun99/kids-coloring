@@ -1,0 +1,44 @@
+const sessions = new Map()
+let galleryScroll = 0
+
+function outlined(content, width) {
+  return `<g stroke="${ink}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round">${content}</g>`
+}
+
+for (const drawing of drawings.values()) {
+  const card = button('gallery', drawing.name, () => {
+    galleryScroll = window.scrollY
+    location.hash = drawing.id
+  })
+  card.style.setProperty('--paper', drawing.background)
+  card.innerHTML = `<svg aria-hidden="true" viewBox="0 0 700 550">${outlined(drawing.preview, 8)}</svg>
+    <span>${drawing.name}<b aria-hidden="true">→</b></span>`
+}
+
+function route() {
+  if (state) state.html = art.innerHTML
+  tip.hidden = true
+  const drawing = drawings.get(location.hash.slice(1))
+  $('home').hidden = !!drawing
+  $('editor').hidden = !drawing
+  document.title = drawing ? drawing.name + ' · 알록달록 색칠놀이' : '알록달록 색칠놀이'
+  if (!drawing) {
+    state = null
+    art.replaceChildren()
+    window.scrollTo(0, galleryScroll)
+    return
+  }
+
+  if (!sessions.has(drawing.id)) {
+    sessions.set(drawing.id, {html: outlined(drawing.artwork, 5.5), past: [], future: []})
+  }
+  state = sessions.get(drawing.id)
+  $('drawingName').textContent = drawing.name
+  art.innerHTML = state.html
+  refresh()
+  window.scrollTo(0, 0)
+}
+
+$('back').onclick = () => { location.hash = '' }
+window.addEventListener('hashchange', route)
+route()
