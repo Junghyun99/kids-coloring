@@ -1,5 +1,4 @@
 {
-  "testPoints": [[240, 490], [500, 360]],
   "id": "playful-puppy",
   "name": "공놀이 강아지",
   "expected": 22,
