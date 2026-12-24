@@ -5,6 +5,21 @@ function outlined(content, width) {
   return `<g stroke="${ink}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round">${content}</g>`
 }
 
+// Keep card dimensions stable while deferring the expensive SVG paths.
+function renderPreview(svg) {
+  const drawing = drawings.get(svg.dataset.id)
+  svg.innerHTML = outlined(drawing.preview, 8)
+}
+
+const previews = typeof IntersectionObserver === 'undefined' ? null :
+  new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue
+      renderPreview(entry.target)
+      previews.unobserve(entry.target)
+    }
+  }, {rootMargin: '200px'})
+
 for (const drawing of drawings.values()) {
   const card = button('gallery', drawing.name, () => {
     galleryScroll = window.scrollY
@@ -12,8 +27,12 @@ for (const drawing of drawings.values()) {
   })
   card.dataset.category = drawing.category
   card.style.setProperty('--paper', drawing.background)
-  card.innerHTML = `<svg aria-hidden="true" viewBox="0 0 700 550">${outlined(drawing.preview, 8)}</svg>
+  card.innerHTML = `<svg aria-hidden="true" viewBox="0 0 700 550"></svg>
     <span>${drawing.name}<b aria-hidden="true">→</b></span>`
+  const svg = card.querySelector('svg')
+  svg.dataset.id = drawing.id
+  if (previews) previews.observe(svg)
+  else renderPreview(svg)
 }
 
 const categories = new Set([...drawings.values()].map(drawing => drawing.category))

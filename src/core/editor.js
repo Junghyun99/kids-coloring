@@ -1,0 +1,50 @@
+function point(ev){
+ const matrix=art.getScreenCTM()
+ const {x,y}=new DOMPoint(ev.clientX,ev.clientY).matrixTransform(matrix.inverse())
+ if(ev.pointerType!=='touch'){
+  tip.hidden=false
+  tip.style.left=ev.clientX+'px'
+  tip.style.top=ev.clientY+'px'
+  tip.style.width=tip.style.height=width*matrix.a+'px'
+ }
+ return x.toFixed(1)+' '+y.toFixed(1)
+}
+art.onpointerdown=ev=>{
+ if(moving){
+  if(drag || ev.button!==0)return
+  art.setPointerCapture(ev.pointerId)
+  drag={id:ev.pointerId,x:ev.clientX,y:ev.clientY}
+  art.style.cursor='grabbing'
+  return
+ }
+ beginStroke(ev)
+}
+art.onpointermove=ev=>{
+ if(moving){
+  if(drag?.id!==ev.pointerId)return
+  const scale=art.getScreenCTM().a
+  centerX+=(drag.x-ev.clientX)/scale
+  centerY+=(drag.y-ev.clientY)/scale
+  drag.x=ev.clientX
+  drag.y=ev.clientY
+  setView(level)
+  return
+ }
+ if(!brush()||(activeId!=null&&ev.pointerId!==activeId))return
+ const pos=point(ev)
+ if(stroke){
+  const path=stroke.getAttribute('d')+'L'+pos
+  stroke.setAttribute('d',path)
+  stroke.gap?.setAttribute('d',path)
+ }
+}
+art.onpointerleave=()=>tip.hidden=true
+art.onlostpointercapture=ev=>{
+ if(drag?.id===ev.pointerId)moveMode(true)
+ if(ev.pointerId===activeId){stroke=null;activeId=null;tip.hidden=true}
+}
+art.onclick=ev=>{
+ if(moving)return
+ if(mode==='sticker')placeSticker(ev)
+ if(mode==='bucket')fillRegion(ev.target)
+}

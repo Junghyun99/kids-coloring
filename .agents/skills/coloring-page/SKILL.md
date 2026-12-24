@@ -43,11 +43,11 @@ description: 아동용 색칠놀이 도안을 생성하거나 PNG 선화를 칸�
 
 ### 3. 스크립트 실행 — 등록과 빌드
 
-`node scripts/trace.cjs puppy --write`로 예상 칸 수를 확인하고 `drawings/puppy.svg`, `drawings/puppy.js`, `index.html`, `kids-coloring.html`을 갱신한다. 생성된 경로를 직접 수정하지 말고 원본이나 설정을 수정해 재생성한다.
+`node scripts/trace.cjs puppy --write`로 예상 칸 수를 확인하고 `assets/drawings/animals/puppy.svg`, 같은 경로의 JS, `assets/manifest.json`, `index.html`, `dist/kids-coloring.html`, `dist/kids-coloring-mobile.html`을 갱신한다. 출력 폴더는 JSON의 category와 `scripts/catalog.py`의 매핑으로 정한다. 새 파일은 빌드에서 자동 등록된다. 목록 순서를 지정할 때만 `assets/order.txt`에 파일 키를 추가하고 다시 빌드한다. 생성된 경로를 직접 수정하지 말고 원본이나 설정을 수정해 재생성한다.
 
 ### 4. 스크립트 실행 — 기능 검사
 
-`python3 scripts/check_page.py puppy`를 실행한다. 전체 검사에는 키를 생략한다. 별도 테스트 좌표 입력은 필요 없다.
+`python3 tests/check_page.py puppy`를 실행한다. 전체 검사에는 키를 생략한다. 별도 테스트 좌표 입력은 필요 없다. `python3 tests/smoke.py`와 `python3 tests/check_background.py`로 목록과 두 배포판의 동작을 검사한다. 등록 로직 변경 시 `python3 tests/check_registration.py`로 반복 변환도 검사한다.
 
 - 모든 색칠 가능 SVG 요소에서 내부 대표점 하나와 이웃 칸을 찾는다. 터치 물통, 마우스 색연필, 경계 침범과 되돌리기를 검사한다.
 - 도안별 내부 반경이 가장 큰 칸에서 다시하기, 지우개, 반짝이와 PNG 저장도 검사한다.

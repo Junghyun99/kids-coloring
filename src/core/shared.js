@@ -13,3 +13,4 @@ function registerDrawing({id, name, category = '동물', artwork, preview = artw
   if (!/^[a-z0-9-]+$/.test(id) || drawings.has(id)) throw new Error('Invalid drawing ID: ' + id)
   drawings.set(id, {id, name, category, artwork, preview, background})
 }
+let state,color,mode='pencil',width=24,stroke,activeId

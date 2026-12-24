@@ -100,7 +100,7 @@ def run(page, key, config, args):
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.set_default_timeout(5000)
-    page.set_content((ROOT / 'kids-coloring.html').read_text())
+    page.set_content((ROOT / 'dist/kids-coloring.html').read_text())
     page.get_by_role('button', name=config['name'], exact=True).click()
     page.wait_for_selector('#art')
     if page.evaluate('location.hash') != '#' + config.get('id', key):
@@ -249,7 +249,7 @@ def main():
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which('chromium'))
         catalog = browser.new_page()
-        catalog.set_content((ROOT / 'kids-coloring.html').read_text())
+        catalog.set_content((ROOT / 'dist/kids-coloring.html').read_text())
         entries = catalog.evaluate('[...drawings.values()].map(({id,name})=>({id,name}))')
         catalog.close()
         known = {cfg.get('id', key) for key,cfg in configs.items()}

@@ -9,7 +9,7 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which('chromium'))
     for file, width, height in [('kids-coloring.html',1280,850),('kids-coloring-mobile.html',390,844)]:
         page = browser.new_page(viewport=dict(width=width,height=height),has_touch=True,offline=True)
-        page.set_content((root/file).read_text())
+        page.set_content((root/'dist'/file).read_text())
         page.set_default_timeout(4000)
         ids = page.evaluate('[...drawings.keys()]')
         assert ids

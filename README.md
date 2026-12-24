@@ -4,7 +4,7 @@
 
 ## 실행
 
-휴대폰에서는 `kids-coloring-mobile.html` 하나를 다운로드해 브라우저로 엽니다. 46개 도안과 모든 도구가 포함되어 있습니다. 세로 화면에서는 그림 아래에, 가로 화면에서는 그림 양옆에 도구와 팔레트를 배치합니다. 두 단일 HTML 파일은 `python3 scripts/build.py`로 함께 생성됩니다.
+휴대폰에서는 `dist/kids-coloring-mobile.html` 하나를 다운로드해 브라우저로 엽니다. 46개 도안과 모든 도구가 포함되어 있습니다. 세로 화면에서는 그림 아래에, 가로 화면에서는 그림 양옆에 도구와 팔레트를 배치합니다. 두 단일 HTML 파일은 `python3 scripts/build.py`로 함께 생성됩니다.
 
 저장소를 내려받아 브라우저에서 `index.html`을 엽니다. 별도 설치나 빌드가 필요 없습니다.
 
@@ -15,6 +15,7 @@
 - 그림 주변의 빈 곳을 물통으로 누르면 배경 전체가 한 색으로 채워집니다. 빈 곳에서 색연필이나 반짝이풀을 시작하면 그림 뒤에만 그려집니다.
 - 물통으로 한 칸을 채우거나 지우개로 문지른 부분만 지울 수 있습니다.
 - 스티커를 고르고 그림을 눌러 붙입니다. 떼기를 선택한 뒤 스티커를 누르면 제거됩니다.
+- ＋와 −로 최대 3배까지 확대하고 이동 버튼으로 화면을 끌 수 있습니다. 저장하면 전체 그림이 담깁니다.
 - 되돌리기와 다시하기로 수정하고 저장하기로 PNG를 내려받습니다.
 
 그림을 바꿔도 작업 내용은 유지됩니다. 새로고침하거나 창을 닫으면 초기화되므로 먼저 저장하세요.
@@ -23,15 +24,15 @@
 
 첫 화면은 그림 목록입니다. 그림을 선택하면 전용 색칠판이 열립니다. **그림 목록** 버튼이나 브라우저 뒤로 가기로 돌아갈 수 있습니다. 도안별 주소는 `index.html#cat`처럼 고유 ID를 사용합니다.
 
-- `index.html`과 `styles.css`에서 화면 구성과 반응형 스타일을 관리합니다.
-- `drawings/`에는 주제별 도안이 있습니다.
-- `js/shared.js`는 SVG 도형 함수와 도안 등록 함수를 제공합니다.
-- `js/gallery.js`는 목록, 화면 이동, 도안별 작업 기록을 관리합니다.
-- `js/palette.js`와 `js/editor.js`는 팔레트, 색칠 도구와 PNG 저장을 담당합니다.
+- `src/core/`에서 칸 판정, 포인터 입력, 확대, 작업 기록과 PNG 저장을 관리합니다.
+- `src/tools/`에는 물통, 스티커, 지우개와 색연필·반짝이풀이 공유하는 브러시가 있습니다. 질감 생성은 `src/effects/`에서 담당합니다.
+- `src/ui/`는 화면 이동, 도구와 팔레트를 관리합니다. 갤러리는 화면 근처의 도안부터 미리보기를 그립니다.
+- `src/styles/`에는 공통, 목록, 색칠판, 모바일 스타일이 있습니다.
+- `assets/drawings/`는 주제별 도안, `sources/`는 변환 원본, `dist/`는 배포 파일입니다.
 
-## 도안 추가하기
+## 도안 직접 추가하기
 
-예를 들어 `drawings/space.js`를 만들고 다음 내용을 넣습니다.
+예를 들어 `assets/drawings/space/space.js`를 만들고 다음 내용을 넣습니다.
 
 ```js
 registerDrawing({
@@ -44,15 +45,15 @@ registerDrawing({
 })
 ```
 
-`index.html`에서 `drawings/animals.js` 다음 줄에 `<script src="drawings/space.js"></script>`를 추가합니다. 같은 파일에서 여러 번 등록할 수 있습니다. 등록 순서로 목록이 만들어집니다. 도안의 `category` 값으로 필터가 자동 생성됩니다. 변환기로 만든 도안은 sources의 JSON에 `category`를 지정합니다. 생략하면 기존 도안과 같이 동물에 포함됩니다.
+`python3 scripts/build.py`를 실행하면 주제 폴더의 JS 파일을 찾아 `assets/manifest.json`과 `index.html`의 도안 구간, PC·모바일 배포 파일을 갱신합니다. 파일 키는 주제 전체에서 고유해야 합니다. `assets/order.txt`에 있는 파일을 먼저 표시하며 나머지는 파일 키 순서로 추가합니다. 같은 파일에서 여러 번 등록할 수 있습니다. 등록 순서로 목록이 만들어집니다. 도안의 `category` 값으로 필터가 자동 생성됩니다. 변환기로 만든 도안은 sources의 JSON에 `category`를 지정합니다. 생략하면 기존 도안과 같이 동물에 포함됩니다.
 
 고유 ID는 영문 소문자, 숫자, 하이픈만 사용합니다. SVG 좌표 범위는 700 × 550입니다. 색칠할 도형마다 `fill="white"`를 명시하고, 선은 `fill="none"`으로 둡니다. 이동과 확대는 도형을 감싸는 그룹에 적용합니다. 미리보기인 `preview`를 생략하면 원본 도안이 표시됩니다. 직접 작성하거나 검토한 SVG만 사용하세요.
 
 ## 단일 파일로 테스트하기
 
-`kids-coloring.html`을 다운로드해 브라우저로 열면 됩니다. CSS와 JavaScript, 도안이 모두 포함되어 있습니다.
+`dist/kids-coloring.html`을 다운로드해 브라우저로 열면 됩니다. CSS와 JavaScript, 도안이 모두 포함되어 있습니다.
 
-개발할 때는 원본 파일을 수정하고 프로젝트 폴더에서 `python3 scripts/build.py`를 실행해 `kids-coloring.html`을 다시 만드세요. 생성한 파일도 원본과 함께 커밋합니다.
+개발할 때는 원본 파일을 수정하고 프로젝트 폴더에서 `python3 scripts/build.py`를 실행해 `dist/kids-coloring.html`을 다시 만드세요. 생성한 파일도 원본과 함께 커밋합니다.
 
 ## 선화 PNG에서 SVG 도안 만들기
 
@@ -63,7 +64,7 @@ PNG가 있으면 변환과 테스트에 LLM이나 API 키가 필요 없습니다
 ```sh
 node scripts/trace.cjs puppy
 node scripts/trace.cjs puppy --write
-python3 scripts/check_page.py puppy
+python3 tests/check_page.py puppy
 ```
 
 첫 명령은 검토용 SVG와 영역 좌표를 만듭니다. 두 번째 명령은 설정에 따라 도안을 생성하고 앱과 단일 HTML을 갱신합니다. 세 번째 명령은 단일 HTML에서 해당 도안의 모든 칸을 검사합니다. 전체 설정 예시는 [강아지 설정](sources/puppy.json)을 참고하세요. 새 원본을 사용할 때는 윤곽 번호와 경계 보정 좌표를 다시 확인하세요.
@@ -73,13 +74,17 @@ python3 scripts/check_page.py puppy
 Python 3.10 이상에서 다음 명령으로 검사 환경을 준비합니다.
 
 ```sh
-python3 -m pip install -r scripts/requirements-test.txt
+python3 -m pip install -r tests/requirements-test.txt
 python3 -m playwright install chromium
 python3 scripts/build.py
-python3 scripts/check_page.py
+python3 tests/smoke.py
+python3 tests/check_background.py
+python3 tests/check_page.py
 ```
 
-기본 검사는 단일 HTML에 등록된 도안과 sources의 설정 파일을 모두 읽습니다. 특정 도안만 검사하려면 `python3 scripts/check_page.py puppy dino`처럼 파일 키를 나열합니다. 직접 그린 기본 도안에는 cat, rabbit, dog, bear 같은 등록 ID를 사용합니다.
+`smoke.py`는 갤러리, 도구와 화면 전환을 검사하고 `check_background.py`는 PC와 모바일의 배경 색칠을 확인합니다. `python3 tests/check_registration.py`는 임시 폴더에서 새 도안 등록과 중복 방지를 검사합니다.
+
+`check_page.py`는 단일 HTML에 등록된 도안과 sources의 설정 파일을 모두 읽습니다. 특정 도안만 검사하려면 `python3 tests/check_page.py puppy dino`처럼 파일 키를 나열합니다. 직접 그린 기본 도안에는 cat, rabbit, dog, bear 같은 등록 ID를 사용합니다.
 
 - 700×550 기준으로 색칠할 수 있는 SVG 요소를 구분해 경계에서 가장 먼 내부 픽셀을 찾습니다. 하나의 요소에 떨어진 부분이 여럿 있으면 대표점 하나를 사용합니다.
 - 각 칸을 터치로 채워 기준 이미지와 비교합니다. 색연필은 같은 칸에서 누른 채 이웃 칸 중심까지 갔다가 돌아옵니다. 가까운 칸이 없으면 바깥쪽 두 방향으로 이동합니다. 각 동작 뒤 원상 복구도 검사합니다.
@@ -88,4 +93,4 @@ python3 scripts/check_page.py
 - `review/report.html`은 위치가 표시된 단독 보고서이며 `review/report.json`에는 좌표와 판정 데이터가 있습니다. 보고서 번호는 칠할 수 있는 요소의 1부터 시작하는 순번입니다. 경계 침범 수는 도구별 검출 픽셀 합입니다.
 - 내부 반경 10px 미만은 주황색 검토 대상으로 표시합니다. 이 값은 `--radius`로 조정합니다. 경고만 있으면 종료 코드 0, 기능 실패가 있으면 1입니다. 작은 칸은 실제 화면에서 누르기 쉬운지 검토하세요.
 
-브라우저 없이 검사기 자체를 확인하려면 `python3 -B scripts/test_check_page.py`를 실행합니다. 합성 도안으로 중앙점 선택, 인접 판정, 작은 칸, 누락과 경계 침범 검출을 검사합니다.
+브라우저 없이 검사기 자체를 확인하려면 `python3 -B tests/test_check_page.py`를 실행합니다. 합성 도안으로 중앙점 선택, 인접 판정, 작은 칸, 누락과 경계 침범 검출을 검사합니다.

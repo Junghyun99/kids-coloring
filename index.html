@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>알록달록 색칠놀이</title>
 
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="src/styles/common.css">
+<link rel="stylesheet" href="src/styles/editor.css">
+<link rel="stylesheet" href="src/styles/gallery.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute"><defs id="textures"></defs></svg><main>
@@ -39,52 +41,64 @@
 <aside><h2 id="paletteTitle">색깔 선택</h2><div id="colors"></div><button id="localErase"></button>
 <p id="hint" hidden>처음 누른 칸 안에서만 지워져요.</p></aside></section></div></main><div id="tip" hidden></div>
 
-<script src="js/shared.js"></script>
-<script src="drawings/animals.js"></script>
-<script src="drawings/puppy.js"></script>
-<script src="drawings/dino.js"></script>
-<script src="drawings/lion.js"></script>
-<script src="drawings/elephant.js"></script>
-<script src="drawings/giraffe.js"></script>
-<script src="drawings/panda.js"></script>
-<script src="drawings/penguin.js"></script>
-<script src="drawings/whale.js"></script>
-<script src="drawings/turtle.js"></script>
-<script src="drawings/owl.js"></script>
-<script src="drawings/fox.js"></script>
-<script src="drawings/koala.js"></script>
-<script src="drawings/redhood.js"></script>
-<script src="drawings/cinderella.js"></script>
-<script src="drawings/snowwhite.js"></script>
-<script src="drawings/mermaid.js"></script>
-<script src="drawings/pinocchio.js"></script>
-<script src="drawings/alice.js"></script>
-<script src="drawings/piper.js"></script>
-<script src="drawings/rapunzel.js"></script>
-<script src="drawings/jack.js"></script>
-<script src="drawings/thumbelina.js"></script>
-<script src="drawings/apple.js"></script>
-<script src="drawings/banana.js"></script>
-<script src="drawings/grapes.js"></script>
-<script src="drawings/strawberry.js"></script>
-<script src="drawings/melon.js"></script>
-<script src="drawings/peach.js"></script>
-<script src="drawings/orange.js"></script>
-<script src="drawings/pineapple.js"></script>
-<script src="drawings/cherry.js"></script>
-<script src="drawings/pear.js"></script>
-<script src="drawings/carrot.js"></script>
-<script src="drawings/broccoli.js"></script>
-<script src="drawings/pumpkin.js"></script>
-<script src="drawings/corn.js"></script>
-<script src="drawings/eggplant.js"></script>
-<script src="drawings/pepper.js"></script>
-<script src="drawings/radish.js"></script>
-<script src="drawings/tomato.js"></script>
-<script src="drawings/cucumber.js"></script>
-<script src="drawings/cabbage.js"></script>
-<script src="js/palette.js"></script>
-<script src="js/editor.js"></script>
-<script src="js/gallery.js"></script>
+<script src="src/core/shared.js"></script>
+<!-- drawings -->
+<script src="assets/drawings/animals/animals.js"></script>
+<script src="assets/drawings/animals/puppy.js"></script>
+<script src="assets/drawings/animals/dino.js"></script>
+<script src="assets/drawings/animals/lion.js"></script>
+<script src="assets/drawings/animals/elephant.js"></script>
+<script src="assets/drawings/animals/giraffe.js"></script>
+<script src="assets/drawings/animals/panda.js"></script>
+<script src="assets/drawings/animals/penguin.js"></script>
+<script src="assets/drawings/animals/whale.js"></script>
+<script src="assets/drawings/animals/turtle.js"></script>
+<script src="assets/drawings/animals/owl.js"></script>
+<script src="assets/drawings/animals/fox.js"></script>
+<script src="assets/drawings/animals/koala.js"></script>
+<script src="assets/drawings/fairy-tales/redhood.js"></script>
+<script src="assets/drawings/fairy-tales/cinderella.js"></script>
+<script src="assets/drawings/fairy-tales/snowwhite.js"></script>
+<script src="assets/drawings/fairy-tales/mermaid.js"></script>
+<script src="assets/drawings/fairy-tales/pinocchio.js"></script>
+<script src="assets/drawings/fairy-tales/alice.js"></script>
+<script src="assets/drawings/fairy-tales/piper.js"></script>
+<script src="assets/drawings/fairy-tales/rapunzel.js"></script>
+<script src="assets/drawings/fairy-tales/jack.js"></script>
+<script src="assets/drawings/fairy-tales/thumbelina.js"></script>
+<script src="assets/drawings/fruits/apple.js"></script>
+<script src="assets/drawings/fruits/banana.js"></script>
+<script src="assets/drawings/fruits/grapes.js"></script>
+<script src="assets/drawings/fruits/strawberry.js"></script>
+<script src="assets/drawings/fruits/melon.js"></script>
+<script src="assets/drawings/fruits/peach.js"></script>
+<script src="assets/drawings/fruits/orange.js"></script>
+<script src="assets/drawings/fruits/pineapple.js"></script>
+<script src="assets/drawings/fruits/cherry.js"></script>
+<script src="assets/drawings/fruits/pear.js"></script>
+<script src="assets/drawings/vegetables/carrot.js"></script>
+<script src="assets/drawings/vegetables/broccoli.js"></script>
+<script src="assets/drawings/vegetables/pumpkin.js"></script>
+<script src="assets/drawings/vegetables/corn.js"></script>
+<script src="assets/drawings/vegetables/eggplant.js"></script>
+<script src="assets/drawings/vegetables/pepper.js"></script>
+<script src="assets/drawings/vegetables/radish.js"></script>
+<script src="assets/drawings/vegetables/tomato.js"></script>
+<script src="assets/drawings/vegetables/cucumber.js"></script>
+<script src="assets/drawings/vegetables/cabbage.js"></script>
+<!-- /drawings -->
+<script src="src/core/history.js"></script>
+<script src="src/core/region.js"></script>
+<script src="src/core/zoom.js"></script>
+<script src="src/tools/sticker.js"></script>
+<script src="src/tools/bucket.js"></script>
+<script src="src/tools/eraser.js"></script>
+<script src="src/tools/brush.js"></script>
+<script src="src/effects/textures.js"></script>
+<script src="src/ui/palette.js"></script>
+<script src="src/ui/toolbar.js"></script>
+<script src="src/core/editor.js"></script>
+<script src="src/core/export.js"></script>
+<script src="src/ui/gallery.js"></script>
 </body>
 </html>

@@ -1,0 +1,29 @@
+/* Drawing library */
+#home {padding:clamp(28px,8vh,96px) 0}
+#home h1 {font-size:clamp(29px,4vw,50px);margin:0}
+#home h2 {text-align:center;margin:22px auto 40px;font-size:clamp(19px,2vw,25px);color:#735d52}
+#gallery {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:21px}
+#gallery button {display:block;padding:10px;border-radius:28px;transition:transform .18s}
+#gallery button:hover {transform:translateY(-5px);filter:none;border-color:#aa8bff}
+#gallery svg {display:block;background:var(--paper);width:100%;border-radius:19px;aspect-ratio:1.03}
+#gallery span {display:flex;align-items:center;justify-content:space-between;padding:16px 9px 6px;font-size:22px}
+#gallery b {background:#f1ebff;color:#7054dd;border-radius:50%;width:34px;line-height:34px}
+@media(max-width:880px){
+  #gallery {grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px}
+  #gallery span {font-size:17px;padding:10px 4px 2px}
+  #gallery button {border-radius:20px;padding:6px}
+  #gallery svg {border-radius:14px}
+  #gallery b {width:26px;line-height:26px}
+  #home h2 {margin:12px auto 26px}
+}
+
+#themes {display:flex;justify-content:center;gap:8px;margin:-8px auto 26px;flex-wrap:wrap}
+#themes button {padding:9px 18px;border-radius:24px;font-size:17px}
+#themes button[aria-pressed=true] {background:#7152cf;color:white;border-color:#7152cf;box-shadow:0 3px #5239ad}
+#gallery button[hidden] {display:none}
+@media(max-width:600px){
+  #themes {gap:4px}
+  #themes button {font-size:14px;padding:8px 7px}
+  #gallery span {font-size:15px;word-break:keep-all}
+  #gallery b {flex-shrink:0}
+}
