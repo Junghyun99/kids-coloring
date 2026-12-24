@@ -16,5 +16,7 @@ function beginStroke(ev){
  const layer=erasing ? maskMarks(marks) : marks
  layer.insertAdjacentHTML('beforeend','<path fill="none" stroke="'+(erasing?'black':color)+'" stroke-width="'+width+'" stroke-linecap="round" stroke-linejoin="round" d="M'+start+'l0 0"/>')
  stroke=layer.lastElementChild
+ if(!erasing)extraTools[mode]?.style?.(stroke,width)
+ if(!erasing&&extraTools[mode]?.stamp)startStamps(stroke,start,width,extraTools[mode])
  if(deepErase)eraseFill(marks,stroke)
 }

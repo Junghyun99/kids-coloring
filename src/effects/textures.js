@@ -1,6 +1,6 @@
 const jewels='ec1851 ff6e06 ffa000 89bd00 00ad68 00c6c4 1392ee 354bdd 9228dc f526aa b4bfd3 343450'.split(' ')
 // Two diagonal cycles keep the edges seamless when the SVG pattern repeats.
-function paintTile(hex,glitter=true){
+function paintTile(hex,glitter=true,decorate){
  const c=document.createElement('canvas')
  c.width=c.height=160
  const ctx=c.getContext('2d')
@@ -14,6 +14,7 @@ function paintTile(hex,glitter=true){
  }
  ctx.fillStyle=hex?'#'+hex:bands(['#ff347a','#ff8123','#ffe02a','#35df72','#10dafa','#4563ff','#b743fa'])
  ctx.fillRect(0,0,80,80)
+ if(decorate)decorate(ctx)
  if(!glitter)return c.toDataURL()
  ctx.fillStyle=bands(['#28004355','#ffffff00','#ffffff38','#ffffffaa','#ffffff18','#ffffff00','#38004238','#ffffff28'])
  ctx.fillRect(0,0,80,80)

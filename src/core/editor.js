@@ -33,15 +33,17 @@ art.onpointermove=ev=>{
  if(!brush()||(activeId!=null&&ev.pointerId!==activeId))return
  const pos=point(ev)
  if(stroke){
+  if(stroke.extend)return stroke.extend(pos)
   const path=stroke.getAttribute('d')+'L'+pos
   stroke.setAttribute('d',path)
+  stroke.washes?.forEach(veil=>veil.setAttribute('d',path))
   stroke.gap?.setAttribute('d',path)
  }
 }
 art.onpointerleave=()=>tip.hidden=true
 art.onlostpointercapture=ev=>{
  if(drag?.id===ev.pointerId)moveMode(true)
- if(ev.pointerId===activeId){stroke=null;activeId=null;tip.hidden=true}
+ if(ev.pointerId===activeId){stroke?.stop?.();stroke=null;activeId=null;tip.hidden=true}
 }
 art.onclick=ev=>{
  if(moving)return

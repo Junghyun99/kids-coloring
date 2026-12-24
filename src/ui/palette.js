@@ -8,13 +8,19 @@ function texture(id,src){
 }
 $('textures').innerHTML=texture('rainbow',smoothRainbow)+tiles.map((src,i)=>texture('spark'+i,src)).join('')
 const choices={pencil:0,bucket:0,glitter:2,sticker:0,erase:null}
-const brush=()=>mode==='pencil'||mode==='glitter'||mode==='erase'
+for(const [id,spec] of Object.entries(extraTools))choices[id]=spec.initial
+const brush=()=>!!extraTools[mode]||mode==='pencil'||mode==='glitter'||mode==='erase'
 function choose(i){
  const erase=i===null
  if(!erase)choices[mode]=i
  const glitter=mode==='glitter'
  color=erase?'white':glitter?'url(#spark'+i+')':i===rainbow?'url(#rainbow)':'#'+solids[i]
  document.documentElement.style.setProperty('--paint',glitter&&!erase?'url('+tiles[i]+')':i===rainbow?'url('+smoothRainbow+')':color)
+ if(extraTools[mode]&&!erase){
+  const swatch=extraPaint(mode,i)
+  color=swatch.paint
+  document.documentElement.style.setProperty('--paint',swatch.preview)
+ }
  select('colors',erase?null:$('colors').children[i])
  $('localErase').setAttribute('aria-pressed',erase)
  art.classList.toggle('peel',erase&&mode==='sticker')
@@ -30,17 +36,21 @@ function palette(){
  $('paletteTitle').textContent=stickers?'스티커 선택':glitter?'반짝이 색상':'색깔 선택'
  $('colors').replaceChildren()
  $('colors').classList.toggle('stickers',stickers)
+ const spec=extraTools[mode]
+ if(spec)$('paletteTitle').textContent=spec.title||spec.name
  solids.forEach((hex,i)=>{
-  const name=stickers?decals[i][0]:glitter?'반짝이 '+({2:'금색',10:'은색'}[i]||labels[i]):labels[i]
+  const name=mode==="roller"?labels[i]+" "+["하트","물방울","꽃","체크"][i%4]:spec?.names?.[i]|| (stickers?decals[i][0]:glitter?'반짝이 '+({2:'금색',10:'은색'}[i]||labels[i]):labels[i])
   const b=button('colors',name,()=>choose(i))
-  b.style.setProperty('--color',stickers?'#9261ed':'#'+(glitter?jewels[i]:hex))
+  b.style.setProperty('--color',stickers?'#9261ed':'#'+(spec?.colors?.[i]||(glitter?jewels[i]:hex)))
   b.style.background=stickers?'#f6f0ff':glitter?'url('+tiles[i]+') center/cover':'#'+hex
+  if(spec)b.style.background=extraPaint(mode,i).preview+' center/cover'
   if(stickers)b.innerHTML='<svg viewBox="-34 -34 68 68">'+decal(i)+'</svg>'
  })
  if(!stickers){
   const b=button('colors',glitter?'반짝이 무지개색':'무지개색',()=>choose(rainbow))
   b.className='rainbow'
   b.style.background='url('+(glitter?tiles[rainbow]:smoothRainbow)+') center/cover'
+  if(spec)b.style.background=extraPaint(mode,rainbow).preview+' center/cover'
  }
  choose(choices[mode])
 }

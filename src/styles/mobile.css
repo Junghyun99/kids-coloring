@@ -81,3 +81,8 @@ button, #art { -webkit-user-select:none; user-select:none; -webkit-touch-callout
  #colors:not(.stickers) button{width:clamp(22px,calc(9dvh - 8px),43px)}
  #colors:not(.stickers) .rainbow{grid-column:span 2;grid-row:auto;width:94%;height:7dvh;aspect-ratio:auto}
 }
+@media(max-width:600px){#tools{column-gap:3px}}
+@media (orientation:landscape) and (max-height:600px){
+ #tools{gap:1.35dvh}
+ #tools>button{height:min(48px,8.8dvh);font-size:clamp(12px,3.5dvh,14px)}
+}

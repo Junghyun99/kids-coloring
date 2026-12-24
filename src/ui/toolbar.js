@@ -3,13 +3,17 @@ bucket:'M2 12l9-9 9 9-9 9zM3 12h16M5 2l6 7M21 16q-4 6 0 6t0-6',
 save:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',undo:'M9 4 3 10l6 6M3 10h11q8 0 6 10',redo:'M15 4l6 6-6 6m6-6H10q-8 0-6 10',clearAll:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',erase:'M3 14 14 3q1-1 2 0l5 5q1 1 0 2L10 21H8l-5-5q-1-1 0-2M8 9l7 7M9 21h12'}))$(id).insertAdjacentHTML('afterbegin','<svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="'+d+'"/></svg>')
 function tool(next){
  mode=next
+ $("editor").dataset.brush=mode
  tip.hidden=true
  for(const id of Object.keys(choices))$(id).setAttribute('aria-pressed',mode===id)
+ const spec=extraTools[mode]
+ $('moreTools').setAttribute('aria-pressed',!!spec)
+ $('moreTools').querySelector('span').textContent=spec?.short||spec?.name||'도구함'
  palette()
  $('sizes').hidden=!brush()
  moveMode(false)
 }
-for(const id of Object.keys(choices))$(id).onclick=()=>tool(id)
+for(const id of Object.keys(choices))if(!extraTools[id])$(id).onclick=()=>tool(id)
 for(const [i,d] of [10,24,48].entries()){
  const b=button('sizes',['가는 선','보통 선','굵은 선'][i],()=>{
   width=d

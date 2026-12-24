@@ -146,6 +146,26 @@ nav{margin:14px auto}
  #colors .rainbow{grid-column:7;grid-row:1/3;aspect-ratio:1/2}
 }
 @media(min-width:881px){#colors:not(.stickers){row-gap:10px}}
+#toolbox{width:min(94vw,500px);max-height:94dvh;padding:16px;border:3px solid #ede0ca;border-radius:26px;background:#fff9ef;color:#443735}
+#toolbox::backdrop{background:#30254566}
+#toolbox h2{display:flex;justify-content:space-between;align-items:center;margin:0 0 14px;font-size:21px}
+#closeTools{padding:4px 12px;font-size:22px}
+#extras{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+#extras button{flex-direction:column;padding:10px 2px;font-size:clamp(12px,3.6vw,16px);gap:6px}
+#extras button[aria-pressed=true]{border-color:#9164e7;background:#f5efff}
+#extras i{width:80%;height:clamp(28px,9dvh,44px);border-radius:18px;transform:rotate(-5deg)}
+#tools #moreTools{color:#7149c6;border-color:#bda6f2}
+@media(max-width:600px){
+ #tools{column-gap:3px}
+ #tools>button{min-width:0;padding-inline:0;font-size:clamp(10px,3.2vw,13px)}
+}
+#stars i,#editor[data-brush="stars"] #colors button{
+ mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0 15 8 24 9 17 15 19 24 12 19 5 24 7 15 0 9 9 8Z'/%3E%3C/svg%3E") center/contain repeat-x;
+}
+#spray i,#editor[data-brush="spray"] #colors button:not([aria-pressed=true]){
+ mask:radial-gradient(circle at 35% 25%,black 18%,transparent 23%) 0 0/6px 7px,
+ radial-gradient(circle at 82% 70%,black 15%,transparent 19%) 0 0/7px 5px;
+}
 </style>
 <style>/* Drawing library */
 #home {padding:clamp(28px,8vh,96px) 0}
@@ -201,6 +221,7 @@ nav{margin:14px auto}
 <button id="bucket">물통</button>
 <button id="glitter">반짝이풀</button>
 <button id="sticker">스티커</button>
+<button id="moreTools" aria-haspopup="dialog" aria-label="도구함"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="3"/><path d="M8 7V4h8v3M2 13h20M12 11v5"/></svg><span>도구함</span></button>
 <button id="erase">지우개</button>
 <div id="sizes" aria-label="도구 굵기" role="group"></div></div>
 <article><svg xmlns="http://www.w3.org/2000/svg" id="art" viewBox="0 0 700 550"></svg></article><nav><button id="undo" aria-label="되돌리기" title="되돌리기">되돌리기</button>
@@ -210,6 +231,9 @@ nav{margin:14px auto}
 <aside><h2 id="paletteTitle">색깔 선택</h2><div id="colors"></div><button id="localErase"></button>
 <p id="hint" hidden>처음 누른 칸 안에서만 지워져요.</p></aside></section></div></main><div id="tip" hidden></div>
 
+<dialog id="toolbox" aria-labelledby="toolTitle"><div>
+<h2 id="toolTitle">도구함<button id="closeTools" aria-label="닫기">×</button></h2>
+<div id="extras"></div></div></dialog>
 <script>const $=id=>document.getElementById(id),art=$('art'),ink='#332d30'
 const p=(d,f='white')=>`<path fill="${f}" d="${d}"/>`
 const e=(x,y,r,h=r,f='white')=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${h}" fill="${f}"/>`
@@ -2224,12 +2248,14 @@ function beginStroke(ev){
  const layer=erasing ? maskMarks(marks) : marks
  layer.insertAdjacentHTML('beforeend','<path fill="none" stroke="'+(erasing?'black':color)+'" stroke-width="'+width+'" stroke-linecap="round" stroke-linejoin="round" d="M'+start+'l0 0"/>')
  stroke=layer.lastElementChild
+ if(!erasing)extraTools[mode]?.style?.(stroke,width)
+ if(!erasing&&extraTools[mode]?.stamp)startStamps(stroke,start,width,extraTools[mode])
  if(deepErase)eraseFill(marks,stroke)
 }
 </script>
 <script>const jewels='ec1851 ff6e06 ffa000 89bd00 00ad68 00c6c4 1392ee 354bdd 9228dc f526aa b4bfd3 343450'.split(' ')
 // Two diagonal cycles keep the edges seamless when the SVG pattern repeats.
-function paintTile(hex,glitter=true){
+function paintTile(hex,glitter=true,decorate){
  const c=document.createElement('canvas')
  c.width=c.height=160
  const ctx=c.getContext('2d')
@@ -2243,6 +2269,7 @@ function paintTile(hex,glitter=true){
  }
  ctx.fillStyle=hex?'#'+hex:bands(['#ff347a','#ff8123','#ffe02a','#35df72','#10dafa','#4563ff','#b743fa'])
  ctx.fillRect(0,0,80,80)
+ if(decorate)decorate(ctx)
  if(!glitter)return c.toDataURL()
  ctx.fillStyle=bands(['#28004355','#ffffff00','#ffffff38','#ffffffaa','#ffffff18','#ffffff00','#38004238','#ffffff28'])
  ctx.fillRect(0,0,80,80)
@@ -2268,6 +2295,175 @@ function paintTile(hex,glitter=true){
  return c.toDataURL()
 }
 </script>
+<script>// Extra brushes share the editor's clip, history and erase layers.
+const extraTools = {
+ crayon: {name:'크레파스', initial:1, texture:crayonGrain},
+ watercolor:{name:"수채화 붓",short:"수채화",initial:7,texture:wash,style:watercolor},
+ marker:{name:"형광펜",initial:2,style:highlight,title:"형광 색상",
+  colors:"ff2544 ff7900 fff000 b5ff00 21ff56 00ffd0 00ceff 345eff ab40ff ff39bb ffab47 e800ff".split(" "),
+  names:"빨강 주황 노랑 연두 초록 민트 하늘 파랑 보라 분홍 살구 자홍".split(" ")},
+ roller:{name:"무늬 롤러",short:"롤러",initial:0,title:"무늬 선택",texture:rollPattern,
+  style:path=>path.setAttribute("stroke-linecap","square")},
+ stars:{name:"별빛 브러시",short:"별빛",initial:2,stamp:star,spacing:1.08},
+ spray:{name:"스프레이",initial:5,stamp:spray,spacing:.18,dots:true},
+}
+
+function crayonGrain(ctx) {
+ ctx.globalCompositeOperation='destination-out'
+ for(let n=0;n<2300;n++){
+  ctx.globalAlpha=.2+Math.random()*.8
+  ctx.fillRect(Math.random()*80,Math.random()*80,.5+Math.random()*2.5,.5+Math.random())
+ }
+}
+
+const swatches = new Map()
+function extraPaint(id,i) {
+ const key=id+'-'+i
+ if(swatches.has(key))return swatches.get(key)
+ const spec=extraTools[id]
+ const hex=(spec.colors||solids)[i]
+ let paint=hex?'#'+hex:'url(#rainbow)'
+ let preview=hex?paint:'url('+smoothRainbow+')'
+ if(spec.texture){
+  const tile=paintTile(hex,false,ctx=>spec.texture(ctx,i))
+  $('textures').insertAdjacentHTML('beforeend',texture(key,tile))
+  paint='url(#'+key+')'
+  preview='url('+tile+')'
+ }
+ const result={paint,preview}
+ swatches.set(key,result)
+ return result
+}
+
+function wash(ctx) {
+ ctx.globalCompositeOperation='destination-out'
+ for(let n=0;n<45;n++){
+  const x=Math.random()*80,y=Math.random()*80
+  const bloom=ctx.createRadialGradient(x,y,0,x,y,12)
+  bloom.addColorStop(0,'#0005')
+  bloom.addColorStop(1,'#0000')
+  ctx.fillStyle=bloom
+  ctx.fillRect(x-12,y-12,24,24)
+ }
+}
+
+function watercolor(path,size) {
+ // Concentric translucent strokes soften the edge without raster filters.
+ path.setAttribute('stroke-opacity',.16)
+ path.washes=[.92,.84,.72,.56,.38].map(scale=>{
+  const veil=path.cloneNode(false)
+  veil.setAttribute('stroke-width',size*scale)
+  veil.setAttribute('stroke-opacity',.12)
+  path.after(veil)
+  return veil
+ })
+}
+
+function highlight(path) {
+ path.setAttribute('stroke-linecap','square')
+ path.setAttribute('stroke-opacity',.52)
+}
+
+function rollPattern(ctx,i) {
+ ctx.fillStyle='#ffffffda'
+ for(let y=10;y<80;y+=20){
+  for(let x=10;x<80;x+=20){
+   ctx.save()
+   ctx.translate(x,y)
+   ctx.beginPath()
+   switch(i%4){
+    case 0:
+     ctx.moveTo(0,6)
+     ctx.bezierCurveTo(-14,-3,-4,-10,0,-4)
+     ctx.bezierCurveTo(4,-10,14,-3,0,6)
+     break
+    case 1:
+     ctx.arc(0,0,4.5,0,Math.PI*2)
+     break
+    case 2:
+     for(let n=0;n<5;n++){
+      ctx.rotate(Math.PI*2/5)
+      ctx.moveTo(3,4)
+      ctx.arc(0,4,3,0,Math.PI*2)
+     }
+     break
+    default:
+     ctx.rect(-10,-10,10,10)
+     ctx.rect(0,0,10,10)
+   }
+   ctx.fill()
+   ctx.restore()
+  }
+ }
+}
+
+// Stamp spacing is measured in artwork units so fast swipes leave no gaps.
+function startStamps(path,start,size,spec) {
+ if(spec.dots){
+  path.setAttribute('stroke-width',Math.max(1.2,size*.055))
+  path.setAttribute('stroke-opacity',.84)
+ }else{
+  path.setAttribute('fill',path.getAttribute('stroke'))
+  path.setAttribute('stroke','none')
+ }
+ path.setAttribute('d','')
+ let [x,y]=start.split(' ').map(Number)
+ let remaining=0
+ const step=size*spec.spacing
+ function dab(a,b) {
+  return spec.stamp(a,b,size)
+ }
+ function append(data){
+  if(data)path.setAttribute('d',path.getAttribute('d')+data)
+ }
+ append(dab(x,y))
+ if(spec.dots){
+  // Cap stationary buildup and stop when pointer capture ends.
+  let layers=0
+  const timer=setInterval(()=>{
+   if(!path.isConnected||path!==stroke)return clearInterval(timer)
+   if(layers++<18)append(dab(x,y))
+  },65)
+  path.stop=()=>clearInterval(timer)
+  path.resetSpray=()=>{layers=0}
+ }
+ remaining=step
+ path.extend=pos=>{
+  const [a,b]=pos.split(' ').map(Number)
+  const length=Math.hypot(a-x,b-y)
+  let data=''
+  while(remaining<=length){
+   data+=dab(x+(a-x)*remaining/length,y+(b-y)*remaining/length)
+   remaining+=step
+  }
+  remaining-=length
+  if(data)path.resetSpray?.()
+  x=a
+  y=b
+  append(data)
+ }
+}
+
+function star(x,y,size) {
+ let data=''
+ for(let i=0;i<10;i++){
+  const angle=Math.PI*(i/5-.5)
+  const radius=size*(i%2?.2:.5)
+  data+=(i?'L':'M')+(x+radius*Math.cos(angle)).toFixed(1)+' '+(y+radius*Math.sin(angle)).toFixed(1)
+ }
+ return data+'Z'
+}
+
+function spray(x,y,size) {
+ let data=''
+ for(let i=0;i<20;i++){
+  const angle=Math.random()*2*Math.PI
+  const r=size*.49*Math.sqrt(Math.random())
+  data+='M'+(x+r*Math.cos(angle)).toFixed(1)+' '+(y+r*Math.sin(angle)).toFixed(1)+'h0'
+ }
+ return data
+}
+</script>
 <script>const solids='ff5259 ff922f ffcd27 96d948 31bf78 36ccca 4ebaff 4874ef 9860eb ff78b2 a66e4f 39363b'.split(' ')
 const labels='빨강 주황 노랑 연두 초록 청록 하늘 파랑 보라 분홍 갈색 검정'.split(' ')
 const rainbow=solids.length
@@ -2278,13 +2474,19 @@ function texture(id,src){
 }
 $('textures').innerHTML=texture('rainbow',smoothRainbow)+tiles.map((src,i)=>texture('spark'+i,src)).join('')
 const choices={pencil:0,bucket:0,glitter:2,sticker:0,erase:null}
-const brush=()=>mode==='pencil'||mode==='glitter'||mode==='erase'
+for(const [id,spec] of Object.entries(extraTools))choices[id]=spec.initial
+const brush=()=>!!extraTools[mode]||mode==='pencil'||mode==='glitter'||mode==='erase'
 function choose(i){
  const erase=i===null
  if(!erase)choices[mode]=i
  const glitter=mode==='glitter'
  color=erase?'white':glitter?'url(#spark'+i+')':i===rainbow?'url(#rainbow)':'#'+solids[i]
  document.documentElement.style.setProperty('--paint',glitter&&!erase?'url('+tiles[i]+')':i===rainbow?'url('+smoothRainbow+')':color)
+ if(extraTools[mode]&&!erase){
+  const swatch=extraPaint(mode,i)
+  color=swatch.paint
+  document.documentElement.style.setProperty('--paint',swatch.preview)
+ }
  select('colors',erase?null:$('colors').children[i])
  $('localErase').setAttribute('aria-pressed',erase)
  art.classList.toggle('peel',erase&&mode==='sticker')
@@ -2300,34 +2502,59 @@ function palette(){
  $('paletteTitle').textContent=stickers?'스티커 선택':glitter?'반짝이 색상':'색깔 선택'
  $('colors').replaceChildren()
  $('colors').classList.toggle('stickers',stickers)
+ const spec=extraTools[mode]
+ if(spec)$('paletteTitle').textContent=spec.title||spec.name
  solids.forEach((hex,i)=>{
-  const name=stickers?decals[i][0]:glitter?'반짝이 '+({2:'금색',10:'은색'}[i]||labels[i]):labels[i]
+  const name=mode==="roller"?labels[i]+" "+["하트","물방울","꽃","체크"][i%4]:spec?.names?.[i]|| (stickers?decals[i][0]:glitter?'반짝이 '+({2:'금색',10:'은색'}[i]||labels[i]):labels[i])
   const b=button('colors',name,()=>choose(i))
-  b.style.setProperty('--color',stickers?'#9261ed':'#'+(glitter?jewels[i]:hex))
+  b.style.setProperty('--color',stickers?'#9261ed':'#'+(spec?.colors?.[i]||(glitter?jewels[i]:hex)))
   b.style.background=stickers?'#f6f0ff':glitter?'url('+tiles[i]+') center/cover':'#'+hex
+  if(spec)b.style.background=extraPaint(mode,i).preview+' center/cover'
   if(stickers)b.innerHTML='<svg viewBox="-34 -34 68 68">'+decal(i)+'</svg>'
  })
  if(!stickers){
   const b=button('colors',glitter?'반짝이 무지개색':'무지개색',()=>choose(rainbow))
   b.className='rainbow'
   b.style.background='url('+(glitter?tiles[rainbow]:smoothRainbow)+') center/cover'
+  if(spec)b.style.background=extraPaint(mode,rainbow).preview+' center/cover'
  }
  choose(choices[mode])
 }
 $('localErase').onclick=()=>choose(null)
+</script>
+<script>const toolbox=$('toolbox')
+$('moreTools').onclick=()=>toolbox.showModal()
+$('closeTools').onclick=()=>toolbox.close()
+toolbox.onclick=ev=>{
+ if(ev.target===toolbox)toolbox.close()
+}
+for(const [id,spec] of Object.entries(extraTools)){
+ const b=button('extras',spec.name,()=>{
+  toolbox.close()
+  tool(id)
+ })
+ b.id=id
+ const sample=document.createElement('i')
+ sample.style.background=extraPaint(id,spec.initial).preview+' center/cover'
+ b.append(sample,spec.name)
+}
 </script>
 <script>for(let [id,d] of Object.entries({glitter:'M10 3Q11 11 19 12Q11 13 10 21Q9 13 1 12Q9 11 10 3ZM19 2v5m-2.5-2.5h5M20 17v4m-2-2h4',sticker:'M21 13V8Q21 3 16 3H8Q3 3 3 8V16Q3 21 8 21H13L21 13H16Q13 13 13 16V21M8 8v1m7-1v1M7 13q2 2 4 1',pencil:'M3 21l5-1L21 7l-4-4L4 16zM14 6l4 4M4 16l4 4',
 bucket:'M2 12l9-9 9 9-9 9zM3 12h16M5 2l6 7M21 16q-4 6 0 6t0-6',
 save:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',undo:'M9 4 3 10l6 6M3 10h11q8 0 6 10',redo:'M15 4l6 6-6 6m6-6H10q-8 0-6 10',clearAll:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',erase:'M3 14 14 3q1-1 2 0l5 5q1 1 0 2L10 21H8l-5-5q-1-1 0-2M8 9l7 7M9 21h12'}))$(id).insertAdjacentHTML('afterbegin','<svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="'+d+'"/></svg>')
 function tool(next){
  mode=next
+ $("editor").dataset.brush=mode
  tip.hidden=true
  for(const id of Object.keys(choices))$(id).setAttribute('aria-pressed',mode===id)
+ const spec=extraTools[mode]
+ $('moreTools').setAttribute('aria-pressed',!!spec)
+ $('moreTools').querySelector('span').textContent=spec?.short||spec?.name||'도구함'
  palette()
  $('sizes').hidden=!brush()
  moveMode(false)
 }
-for(const id of Object.keys(choices))$(id).onclick=()=>tool(id)
+for(const id of Object.keys(choices))if(!extraTools[id])$(id).onclick=()=>tool(id)
 for(const [i,d] of [10,24,48].entries()){
  const b=button('sizes',['가는 선','보통 선','굵은 선'][i],()=>{
   width=d
@@ -2373,15 +2600,17 @@ art.onpointermove=ev=>{
  if(!brush()||(activeId!=null&&ev.pointerId!==activeId))return
  const pos=point(ev)
  if(stroke){
+  if(stroke.extend)return stroke.extend(pos)
   const path=stroke.getAttribute('d')+'L'+pos
   stroke.setAttribute('d',path)
+  stroke.washes?.forEach(veil=>veil.setAttribute('d',path))
   stroke.gap?.setAttribute('d',path)
  }
 }
 art.onpointerleave=()=>tip.hidden=true
 art.onlostpointercapture=ev=>{
  if(drag?.id===ev.pointerId)moveMode(true)
- if(ev.pointerId===activeId){stroke=null;activeId=null;tip.hidden=true}
+ if(ev.pointerId===activeId){stroke?.stop?.();stroke=null;activeId=null;tip.hidden=true}
 }
 art.onclick=ev=>{
  if(moving)return
