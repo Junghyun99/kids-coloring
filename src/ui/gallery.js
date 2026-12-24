@@ -62,14 +62,19 @@ function route() {
     return
   }
 
-  if (!sessions.has(drawing.id)) {
+  const key = guided ? 'numbers:'+drawing.id : drawing.id
+  if (!sessions.has(key)) {
     // One editable sheet behind the opaque shapes, also included in history and PNGs.
     const paper = '<rect class="paper" width="700" height="550" fill="white"/>'
-    sessions.set(drawing.id, {html: paper + outlined(drawing.artwork, 5.5), past: [], future: []})
+    sessions.set(key, {html: paper + outlined(drawing.artwork, 5.5), past: [], future: []})
   }
-  state = sessions.get(drawing.id)
+  state = sessions.get(key)
   $('drawingName').textContent = drawing.name
   art.innerHTML = state.html
+  $('editor').classList.toggle('guided',guided)
+  moveMode(false)
+  if(guided)openGuide(drawing)
+  else $('numbers').replaceChildren()
   refresh()
   window.scrollTo(0, 0)
 }

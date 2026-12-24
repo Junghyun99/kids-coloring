@@ -103,3 +103,25 @@ button, #art { -webkit-user-select:none; user-select:none; -webkit-touch-callout
  #homeControls button{flex:1;width:0;height:min(42px,10.5dvh);padding:1px}
  #sound svg{height:100%}
 }
+@media(orientation:landscape) and (max-height:600px){
+ #actions{grid-area:3/1;width:100%;gap:5px}
+ #actions button{width:0;flex:1;height:min(42px,10.5dvh);min-height:0;padding:0}
+ #switchMode i{width:12px;font-size:13px}
+ .guided #guideStatus{grid-area:2/1;flex-direction:column;width:100%;margin:0}
+ #sample,#progress{width:94%}
+ .guided section>aside:last-child{padding:2px;max-height:100%}
+ .guided #paints{grid-template-columns:repeat(2,minmax(0,1fr));max-height:70dvh;gap:8px}
+ .guided #paints button{height:clamp(31px,10dvh,42px);font-size:21px}
+ .guided #paints:has(button:nth-child(13)){grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .guided #paints:has(button:nth-child(13)) button{height:8dvh;border-radius:10px;font-size:17px}
+}
+@media(orientation:landscape) and (max-height:600px){
+ #home{padding:10px 0}
+ #home h1{font-size:24px}
+ #home h1 svg{height:32px}
+ #playModes{margin:9px auto}
+ #playModes button{height:44px}
+ #themes{margin:0 auto 10px;padding:6px}
+ #themes button{height:43px;padding:2px;width:62px}
+ #themes svg{height:34px}
+}

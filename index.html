@@ -10,9 +10,13 @@
 <link rel="stylesheet" href="src/styles/gallery.css">
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute"><defs id="textures"></defs></svg><main>
+<svg width="0" height="0" style="position:absolute"><defs><pattern id="checks" width="32" height="32" patternUnits="userSpaceOnUse"><rect width="32" height="32" fill="white"/><path id="checkColor" fill="#9476ff" d="M0 0H16V16H0ZM16 16H32V32H16Z"/></pattern></defs><defs id="textures"></defs></svg><main>
 <div id="home">
 <h1><svg width="60" height="48" viewBox="0 0 60 48"><g fill="none" stroke-width="8" stroke-linecap="round"><path d="M5 37a25 28 0 0150 0" stroke="#ff7168"/><path d="M13 37a17 20 0 0134 0" stroke="#ffcb43"/><path d="M21 37a9 12 0 0118 0" stroke="#4ccabb"/></g></svg><span style="color:#ff7268">알<b style="color:#ffae28">록</b><b style="color:#36ba93">달</b><b style="color:#6487ef">록</b></span> 색칠놀이</h1>
+<div id="playModes" role="group" aria-label="색칠 방식">
+<button id="freeMode" aria-label="자유 색칠" title="자유 색칠"></button>
+<button id="numberMode" aria-label="번호 색칠" title="번호 색칠"></button>
+</div>
 <div id="themes" role="group" aria-label="그림 주제"></div>
 <div id="gallery"></div>
 </div>
@@ -24,10 +28,10 @@
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg>
 </button>
 <button id="larger" aria-label="확대" title="확대">+</button>
-</div><button id="save">저장하기</button>
+</div><div id="actions"><button id="switchMode"></button><button id="save">저장하기</button></div>
 </header>
 <section>
-<div><div id="tools"><button id="pencil">색연필</button>
+<div><div id="guideStatus"><div id="sample"></div><progress id="progress" aria-label="색칠한 칸"></progress><b id="score"></b></div><div id="tools"><button id="pencil">색연필</button>
 <button id="crayon">크레파스</button>
 <button id="watercolor" aria-label="수채화 붓">수채화</button>
 <button id="marker">형광펜</button>
@@ -39,11 +43,11 @@
 <button id="sticker">스티커</button>
 <button id="erase">지우개</button>
 <div id="sizes" aria-label="도구 굵기" role="group"></div></div>
-<article><svg xmlns="http://www.w3.org/2000/svg" id="art" viewBox="0 0 700 550"></svg></article><nav><button id="undo" aria-label="되돌리기" title="되돌리기">되돌리기</button>
+<article><svg xmlns="http://www.w3.org/2000/svg" id="art" viewBox="0 0 700 550"></svg><svg id="numbers" aria-hidden="true" viewBox="0 0 700 550"></svg></article><nav><button id="undo" aria-label="되돌리기" title="되돌리기">되돌리기</button>
 <button id="redo" aria-label="다시하기" title="다시하기">다시하기</button>
 <button id="clearAll" aria-label="모두 지우기" title="모두 지우기">모두 지우기</button>
 </nav></div>
-<aside><h2 id="paletteTitle">색깔 선택</h2><div id="colors"></div><button id="localErase"></button>
+<aside><div id="paints" role="group" aria-label="번호 색상"></div><h2 id="paletteTitle">색깔 선택</h2><div id="colors"></div><button id="localErase"></button>
 <p id="hint" hidden>처음 누른 칸 안에서만 지워져요.</p></aside></section></div></main><div id="tip" hidden></div>
 
 <script src="src/core/shared.js"></script>
@@ -108,6 +112,7 @@
 <script src="src/effects/feedback.js"></script>
 <script src="src/core/editor.js"></script>
 <script src="src/core/export.js"></script>
+<script src="src/ui/guide.js"></script>
 <script src="src/ui/gallery.js"></script>
 </body>
 </html>

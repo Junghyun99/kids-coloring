@@ -17,7 +17,7 @@ art.onpointerdown=ev=>{
   art.style.cursor='grabbing'
   return
  }
- beginStroke(ev)
+ if(!guided)beginStroke(ev)
 }
 art.onpointermove=ev=>{
  if(moving){
@@ -30,7 +30,7 @@ art.onpointermove=ev=>{
   setView(level)
   return
  }
- if(!brush()||(activeId!=null&&ev.pointerId!==activeId))return
+ if(guided||!brush()||(activeId!=null&&ev.pointerId!==activeId))return
  const pos=point(ev)
  if(stroke){
   feedback.move(ev)
@@ -48,6 +48,7 @@ art.onlostpointercapture=ev=>{
 }
 art.onclick=ev=>{
  if(moving)return
+ if(guided)return paintNumber(ev)
  if(mode==='sticker'&&placeSticker(ev))feedback.start(ev)
  if(mode==='bucket'&&fillRegion(ev.target))feedback.start(ev)
 }

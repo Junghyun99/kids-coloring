@@ -177,7 +177,7 @@ nav{margin:14px auto}
 #back svg,#save svg,nav svg{width:31px;height:31px}
 #localErase{padding:2px;min-height:34px}
 #localErase svg{width:30px;height:30px}
-#editor[data-brush=erase] aside{visibility:hidden}
+#editor:not(.guided)[data-brush=erase] aside{visibility:hidden}
 @media(max-width:660px){
  #tools>button svg{height:32px}
  #back,#save,nav button{padding:3px 8px}
@@ -190,6 +190,49 @@ nav{margin:14px auto}
 @media(max-width:420px){
  #homeControls{gap:4px}
  #homeControls button,#editor #save{width:39px;height:40px;padding:2px}
+}
+
+/* Number matching */
+#actions,#playModes,#playModes button span,#switchMode span{display:flex;align-items:center;justify-content:center;gap:6px}
+#playModes{gap:12px;margin:22px auto}
+#playModes button{width:125px;height:56px;padding:5px}
+#playModes button[aria-pressed=true]{background:#eee6ff;border:3px solid #9164e7;box-shadow:0 4px #bf9eff}
+#playModes i,#switchMode i{background:#ff676f;color:white;font:bold 22px/34px system-ui;border-radius:9px;width:30px;text-shadow:0 1px 2px #0005}
+#playModes i:nth-child(2),#switchMode i:nth-child(2){background:#19ba96}
+#playModes i:last-child,#switchMode i:last-child{background:#537cf7}
+#switchMode{height:43px;padding:2px 5px}
+#switchMode span{gap:1px}
+#switchMode i{font-size:15px;width:14px;line-height:23px;border-radius:5px}
+#switchMode svg{width:30px;height:30px}
+#guideStatus,#paints,#numbers,.guided #tools,.guided #colors,.guided #localErase{display:none}
+.guided #guideStatus{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:12px}
+#sample{width:90px;border-radius:12px;display:flex;overflow:hidden;border:2px solid #fff}
+#sample svg{width:100%}
+#progress{accent-color:#7850dd;width:min(42%,260px);height:18px}
+#score{font-size:17px}
+.guided #numbers{display:block;position:absolute;width:100%;height:100%;pointer-events:none}
+#numbers text{text-anchor:middle;dominant-baseline:central;fill:#372844;stroke:white;stroke-width:3;paint-order:stroke;font-weight:900}
+#numbers .badge text{fill:white;stroke:none}
+@media(prefers-reduced-motion:no-preference){
+ #numbers .badge{animation:guidePop .55s ease-out}
+}
+@keyframes guidePop{0%{transform:scale(.85)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+.guided #art .target{fill:url(#checks)}
+.guided #paints{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-height:70dvh;overflow:auto;padding:6px}
+#paints button{position:relative;padding:0;min-width:0;height:clamp(38px,6dvh,55px);border-radius:15px;border:1px solid #3a164c26;box-shadow:inset 0 -4px #0001;color:white;font:bold 25px system-ui;text-shadow:0 1px 3px #301939;-webkit-text-stroke:1px #332347}
+#paints button[aria-pressed=true]{outline:3px solid #7951df;outline-offset:1px}
+#paints button:disabled{opacity:.55}
+#paints button:disabled:after{content:"✓";position:absolute;right:-3px;bottom:-3px;border-radius:50%;background:#177547;color:white;font:15px/18px system-ui;width:18px;-webkit-text-stroke:0}
+@media(max-width:880px){
+ .guided #guideStatus{grid-row:2;margin:0}
+ .guided #paints{grid-template-columns:repeat(auto-fit,minmax(38px,1fr));max-height:155px;gap:8px}
+ .guided #paints button{height:39px;font-size:21px}
+ #sample{width:66px}
+}
+@media(max-width:420px){
+ #actions{gap:3px}
+ #switchMode{height:40px;padding:0 2px}
+ #switchMode i{width:12px;font-size:13px}
 }
 </style>
 <style>/* Drawing library */
@@ -332,12 +375,38 @@ button, #art { -webkit-user-select:none; user-select:none; -webkit-touch-callout
  #homeControls button{flex:1;width:0;height:min(42px,10.5dvh);padding:1px}
  #sound svg{height:100%}
 }
+@media(orientation:landscape) and (max-height:600px){
+ #actions{grid-area:3/1;width:100%;gap:5px}
+ #actions button{width:0;flex:1;height:min(42px,10.5dvh);min-height:0;padding:0}
+ #switchMode i{width:12px;font-size:13px}
+ .guided #guideStatus{grid-area:2/1;flex-direction:column;width:100%;margin:0}
+ #sample,#progress{width:94%}
+ .guided section>aside:last-child{padding:2px;max-height:100%}
+ .guided #paints{grid-template-columns:repeat(2,minmax(0,1fr));max-height:70dvh;gap:8px}
+ .guided #paints button{height:clamp(31px,10dvh,42px);font-size:21px}
+ .guided #paints:has(button:nth-child(13)){grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .guided #paints:has(button:nth-child(13)) button{height:8dvh;border-radius:10px;font-size:17px}
+}
+@media(orientation:landscape) and (max-height:600px){
+ #home{padding:10px 0}
+ #home h1{font-size:24px}
+ #home h1 svg{height:32px}
+ #playModes{margin:9px auto}
+ #playModes button{height:44px}
+ #themes{margin:0 auto 10px;padding:6px}
+ #themes button{height:43px;padding:2px;width:62px}
+ #themes svg{height:34px}
+}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute"><defs id="textures"></defs></svg><main>
+<svg width="0" height="0" style="position:absolute"><defs><pattern id="checks" width="32" height="32" patternUnits="userSpaceOnUse"><rect width="32" height="32" fill="white"/><path id="checkColor" fill="#9476ff" d="M0 0H16V16H0ZM16 16H32V32H16Z"/></pattern></defs><defs id="textures"></defs></svg><main>
 <div id="home">
 <h1><svg width="60" height="48" viewBox="0 0 60 48"><g fill="none" stroke-width="8" stroke-linecap="round"><path d="M5 37a25 28 0 0150 0" stroke="#ff7168"/><path d="M13 37a17 20 0 0134 0" stroke="#ffcb43"/><path d="M21 37a9 12 0 0118 0" stroke="#4ccabb"/></g></svg><span style="color:#ff7268">알<b style="color:#ffae28">록</b><b style="color:#36ba93">달</b><b style="color:#6487ef">록</b></span> 색칠놀이</h1>
+<div id="playModes" role="group" aria-label="색칠 방식">
+<button id="freeMode" aria-label="자유 색칠" title="자유 색칠"></button>
+<button id="numberMode" aria-label="번호 색칠" title="번호 색칠"></button>
+</div>
 <div id="themes" role="group" aria-label="그림 주제"></div>
 <div id="gallery"></div>
 </div>
@@ -349,10 +418,10 @@ button, #art { -webkit-user-select:none; user-select:none; -webkit-touch-callout
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg>
 </button>
 <button id="larger" aria-label="확대" title="확대">+</button>
-</div><button id="save">저장하기</button>
+</div><div id="actions"><button id="switchMode"></button><button id="save">저장하기</button></div>
 </header>
 <section>
-<div><div id="tools"><button id="pencil">색연필</button>
+<div><div id="guideStatus"><div id="sample"></div><progress id="progress" aria-label="색칠한 칸"></progress><b id="score"></b></div><div id="tools"><button id="pencil">색연필</button>
 <button id="crayon">크레파스</button>
 <button id="watercolor" aria-label="수채화 붓">수채화</button>
 <button id="marker">형광펜</button>
@@ -364,11 +433,11 @@ button, #art { -webkit-user-select:none; user-select:none; -webkit-touch-callout
 <button id="sticker">스티커</button>
 <button id="erase">지우개</button>
 <div id="sizes" aria-label="도구 굵기" role="group"></div></div>
-<article><svg xmlns="http://www.w3.org/2000/svg" id="art" viewBox="0 0 700 550"></svg></article><nav><button id="undo" aria-label="되돌리기" title="되돌리기">되돌리기</button>
+<article><svg xmlns="http://www.w3.org/2000/svg" id="art" viewBox="0 0 700 550"></svg><svg id="numbers" aria-hidden="true" viewBox="0 0 700 550"></svg></article><nav><button id="undo" aria-label="되돌리기" title="되돌리기">되돌리기</button>
 <button id="redo" aria-label="다시하기" title="다시하기">다시하기</button>
 <button id="clearAll" aria-label="모두 지우기" title="모두 지우기">모두 지우기</button>
 </nav></div>
-<aside><h2 id="paletteTitle">색깔 선택</h2><div id="colors"></div><button id="localErase"></button>
+<aside><div id="paints" role="group" aria-label="번호 색상"></div><h2 id="paletteTitle">색깔 선택</h2><div id="colors"></div><button id="localErase"></button>
 <p id="hint" hidden>처음 누른 칸 안에서만 지워져요.</p></aside></section></div></main><div id="tip" hidden></div>
 
 <script>const $=id=>document.getElementById(id),art=$('art'),ink='#332d30'
@@ -392,7 +461,8 @@ let state,color,mode='pencil',width=24,stroke,activeId
 <script>{
 const face=pair(i=>e(i*66,0,15,21,ink)+fixed(e(i*66-4,-7,5)+e(i*94,29,20,11,'#ffb5ba')))+line('M-24 23Q-12 39 0 22Q12 39 24 23')+p('M-7 14Q0 10 7 14L0 21Z',ink)
 const cloud='M-55 0C-83 0-81-43-48-41C-41-87 22-83 27-47C66-58 84-2 48 0Z'
-const flower= g(0,0,1,line('M0 0V95')+pair(i=>g(0,0,1,`<g transform="scale(${i} 1)">`+p('M0 81Q-38 85-43 49Q-8 47 0 81Z')+'</g>'))+p('M-18-23C-18-57 21-57 18-23C51-34 57 8 28 10C51 41 7 55 0 28C-13 56-50 35-28 10C-62 5-44-35-18-23Z')+e(0,0,15))
+const makeFlower=(leaf,petal,center)=>g(0,0,1,line('M0 0V95')+pair(i=>g(0,0,1,`<g transform="scale(${i} 1)">`+p('M0 81Q-38 85-43 49Q-8 47 0 81Z',leaf)+'</g>'))+p('M-18-23C-18-57 21-57 18-23C51-34 57 8 28 10C51 41 7 55 0 28C-13 56-50 35-28 10C-62 5-44-35-18-23Z',petal)+e(0,0,15,15,center))
+const flower=makeFlower()
 const scene=g(110,129,.94,p(cloud))+g(367,90,.65,p(cloud))+g(571,100,1,Array.from({length:10},(_,i)=>`<g transform="rotate(${36*i})">${line('M0-62V-78')}</g>`).join('')+e(0,0,49)+line('M-21-5v6M21-5v6M-8 9Q0 20 8 9'))+line('M35 459Q72 437 158 441Q350 415 539 441Q632 437 665 459M65 501l-8-13m16 12 6-10m482 20-6-12m14 11 7-13M160 379l-9-15m18 14 6-11M628 316l-8-13m16 12 7-15')+g(108,354,.94,flower)+g(602,388,.82,flower)+g(172,457,.55,flower)
 const cat=p('M425 450Q524 471 502 380C489 333 550 320 553 379Q571 512 426 489Z')+line('M502 380Q525 397 553 379')
 const ears=[pair(i=>g(i*91,-65,1,`<g transform="scale(${i} 1)">`+p('M-63-26Q16-108 37-86Q57-61 53 39Z')+p('M-16-32L24-60L31-4Z','#ffbfbd')+'</g>')),pair(i=>g(i*64,-97,1,e(0,0,37,105)+e(0,0,18,81,'#ffbfbd'))),pair(i=>e(i*109,-78,54)+e(i*109,-78,30)),pair(i=>e(i*110,-12,76,101))]
@@ -410,10 +480,10 @@ animals.forEach(([id, name, fur, background], k) => {
   const sample = body.replaceAll('fill="white"', 'fill="'+fur+'"')
     .replace('rx="62" ry="75" fill="'+fur+'"', 'rx="62" ry="75" fill="#fff4e4"')
     .replaceAll('rx="5" ry="5" fill="'+fur+'"', 'rx="5" ry="5" fill="white"')
-  const preview = '<ellipse cx="350" cy="504" rx="195" ry="23" fill="#55345a18" stroke="none"/>' +
-    g(60,420,.8,flower.replaceAll('fill="white"','fill="#fff"')) +
-    g(615,375,1.2,flower.replaceAll('fill="white"','fill="#fff"')) +
-    g(100,155,.86,p(cloud)) + g(565,125,.75,p(cloud)) + sample
+  // Match the gallery to the actual sheet, including the sun and all three flowers.
+  const bouquet = makeFlower('#79ce77','#ff93ac','#ffd450')
+  const preview = sky.replaceAll(flower, bouquet)
+    .replace('rx="49" ry="49" fill="white"', 'rx="49" ry="49" fill="#ffd450"') + sample
   registerDrawing({id, name, background, artwork: sky + body, preview})
 })
 }
@@ -2253,11 +2323,11 @@ animals.forEach(([id, name, fur, background], k) => {
 </script>
 <!-- /drawings -->
 <script>function refresh(){$('undo').disabled=!state.past.length;$('redo').disabled=!state.future.length}
-function change(from,to){if(!from.length)return;to.push(art.innerHTML);art.innerHTML=from.pop();refresh()}
+function change(from,to){if(!from.length)return;to.push(art.innerHTML);art.innerHTML=from.pop();refresh();if(guided)showNumbers()}
 $('undo').onclick=()=>change(state.past,state.future)
 $('redo').onclick=()=>change(state.future,state.past)
 function remember(){if(state.past.length>=60)state.past.shift();state.past.push(art.innerHTML);state.future=[];refresh()}
-$('clearAll').onclick=()=>{remember();art.querySelectorAll('.region,.stamp').forEach(r=>r.remove());art.querySelectorAll('[fill]').forEach(a=>{if(paintable(a))a.setAttribute('fill','white')})}
+$('clearAll').onclick=()=>{remember();art.querySelectorAll('.region,.stamp').forEach(r=>r.remove());art.querySelectorAll('[fill]').forEach(a=>{if(paintable(a))a.setAttribute('fill','white')});if(guided)showNumbers()}
 </script>
 <script>function paintable(shape){
  return shape.hasAttribute('fill') && !shape.closest('[pointer-events]') &&
@@ -2292,8 +2362,9 @@ function moveMode(on) {
  drag = null
  tip.hidden = true
  $('pan').setAttribute('aria-pressed', moving)
- art.style.touchAction = moving || brush() ? 'none' : 'manipulation'
- art.style.cursor = moving ? 'grab' : brush() ? 'none' : 'crosshair'
+ const drawing=brush()&&!$('editor').classList.contains('guided')
+ art.style.touchAction = moving || drawing ? 'none' : 'manipulation'
+ art.style.cursor = moving ? 'grab' : drawing ? 'none' : 'crosshair'
 }
 function setView(next) {
  level = next
@@ -2301,6 +2372,7 @@ function setView(next) {
  centerX = Math.max(w/2, Math.min(700-w/2, centerX))
  centerY = Math.max(h/2, Math.min(550-h/2, centerY))
  art.setAttribute('viewBox', [centerX-w/2, centerY-h/2, w, h].join(' '))
+ $('numbers').setAttribute('viewBox',art.getAttribute('viewBox'))
  $('smaller').disabled = $('pan').disabled = !level
  $('larger').disabled = level === scales.length-1
  if(!level) moveMode(false)
@@ -2819,8 +2891,8 @@ const feedback = (() => {
     {duration,easing:'ease-out'}).onfinish=()=>particle.remove()
   }
  }
- function start(ev){
-  active=color==='white'?'erase':mode
+ function start(ev,toolId){
+  active=toolId||(color==='white'?'erase':mode)
   last=lastSound=performance.now()
   x=ev.clientX
   y=ev.clientY
@@ -2861,7 +2933,7 @@ art.onpointerdown=ev=>{
   art.style.cursor='grabbing'
   return
  }
- beginStroke(ev)
+ if(!guided)beginStroke(ev)
 }
 art.onpointermove=ev=>{
  if(moving){
@@ -2874,7 +2946,7 @@ art.onpointermove=ev=>{
   setView(level)
   return
  }
- if(!brush()||(activeId!=null&&ev.pointerId!==activeId))return
+ if(guided||!brush()||(activeId!=null&&ev.pointerId!==activeId))return
  const pos=point(ev)
  if(stroke){
   feedback.move(ev)
@@ -2892,6 +2964,7 @@ art.onlostpointercapture=ev=>{
 }
 art.onclick=ev=>{
  if(moving)return
+ if(guided)return paintNumber(ev)
  if(mode==='sticker'&&placeSticker(ev))feedback.start(ev)
  if(mode==='bucket'&&fillRegion(ev.target))feedback.start(ev)
 }
@@ -2902,6 +2975,197 @@ art.onclick=ev=>{
  for(const node of [...defs.children])if(!copy.innerHTML.includes('#'+node.id+')'))node.remove()
  copy.prepend(defs)
  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(copy.outerHTML)}
+</script>
+<script>let guided=false
+const numberIcon='<span aria-hidden="true"><i>1</i><i>2</i><i>3</i></span>'
+$('freeMode').innerHTML=pictures.pencil+pictures.watercolor
+$('numberMode').innerHTML=numberIcon
+
+function setPlayMode(next){
+ guided=next
+ select('playModes',$(guided?'numberMode':'freeMode'))
+ const toggle=$('switchMode')
+ toggle.innerHTML=guided?pictures.pencil:numberIcon
+ toggle.title=guided?'자유 색칠':'번호 색칠'
+ toggle.setAttribute('aria-label',toggle.title)
+ if(state)route()
+}
+$('freeMode').onclick=()=>setPlayMode(false)
+$('numberMode').onclick=()=>setPlayMode(true)
+$('switchMode').onclick=()=>setPlayMode(!guided)
+setPlayMode(false)
+
+// Rasterize a hidden ID map. A shape's bounding-box center may be in a hole,
+// behind another object, or outside a curved region.
+async function labelPositions(sheet){
+ const copy=sheet.cloneNode(true)
+ copy.setAttribute('width',700)
+ copy.setAttribute('height',550)
+ copy.setAttribute('viewBox','0 0 700 550')
+ const cells=copy.querySelectorAll('[data-number]')
+ cells.forEach((el,i)=>el.setAttribute('fill','rgb('+(i+1)+',137,251)'))
+ const image=new Image()
+ image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(copy.outerHTML)
+ await image.decode()
+ const canvas=document.createElement('canvas')
+ canvas.width=700
+ canvas.height=550
+ const ctx=canvas.getContext('2d')
+ ctx.drawImage(image,0,0)
+ const pixels=ctx.getImageData(0,0,700,550).data
+ const stride=702
+ const ids=new Uint16Array(stride*552)
+ const dist=new Uint16Array(ids.length)
+ const points=Array.from(cells,()=>({r:0}))
+ for(let y=1,p=0;y<=550;y++)for(let x=1;x<=700;x++,p+=4){
+  const i=y*stride+x
+  if(pixels[p+1]===137&&pixels[p+2]===251)ids[i]=pixels[p]
+ }
+ // Two distance passes give the largest clear space for each label.
+ for(const step of [1,-1]){
+  const offsets=[step,step*stride,step*(stride-1),step*(stride+1)]
+  for(let i=step===1?stride:ids.length-stride-1;i>=stride&&i<ids.length-stride;i+=step){
+   const id=ids[i]
+   if(!id)continue
+   let d=step===1?700:dist[i]
+   for(const offset of offsets){
+    const j=i-offset
+    d=Math.min(d,ids[j]===id?dist[j]+1:1)
+   }
+   dist[i]=d
+   if(step===-1&&d>points[id-1].r)points[id-1]={x:i%stride-.5,y:Math.floor(i/stride)-.5,r:d}
+  }
+ }
+ return points
+}
+
+function openGuide(drawing){
+ $('numbers').replaceChildren()
+ $('sample').innerHTML='<svg viewBox="0 0 700 550">'+outlined(drawing.preview,7)+'</svg>'
+ $('sample').style.background=drawing.background
+ if(!state.colors){
+  const preview=$('sample').querySelectorAll('[fill]')
+  const colors=[]
+  const shapes=Array.from(art.querySelectorAll('[fill]:not(.paper)'))
+  function assign(shape,hex){
+   if(hex==='white'||hex==='#fff')hex='#ffffff'
+   if(!colors.includes(hex))colors.push(hex)
+   shape.dataset.number=colors.indexOf(hex)+1
+   shape.setAttribute('fill','white')
+  }
+  assign(art.firstElementChild,drawing.background)
+  shapes.forEach((shape,i)=>{
+   if(paintable(shape))assign(shape,shape.dataset.color||preview[i]?.getAttribute('fill')||shape.getAttribute('fill'))
+  })
+  state.colors=colors
+  state.selected=1
+  const owner=state
+  labelPositions(art).then(points=>{
+   owner.points=points
+   if(state===owner)showNumbers()
+  })
+ }
+ $('paints').replaceChildren()
+ state.colors.forEach((hex,i)=>{
+  const b=button('paints',String(i+1),()=>{
+   moveMode(false)
+   state.selected=i+1
+   showNumbers()
+  })
+  b.style.backgroundColor=hex
+  b.dataset.number=i+1
+  b.textContent=i+1
+ })
+ showNumbers()
+}
+
+function showNumbers(){
+ const cells=[...art.querySelectorAll('[data-number]')]
+ const remaining=new Set()
+ let done=0
+ for(const cell of cells){
+  if(cell.getAttribute('fill')==='white')remaining.add(+cell.dataset.number)
+  else done++
+ }
+ if(!remaining.has(state.selected)){
+  state.selected=remaining.values().next().value
+ }
+ // Mix pale swatches with violet so even a white target stands out.
+ if(state.selected){
+  const hex=state.colors[state.selected-1]
+  const rgb=hex.slice(1).match(/../g).map(c=>parseInt(c,16))
+  const light=(rgb[0]*.299+rgb[1]*.587+rgb[2]*.114)/255
+  const amount=Math.max(0,(light-.57)*1.65)
+  const tint=rgb.map((v,i)=>Math.round(v*(1-amount)+[101,63,243][i]*amount))
+  $('checkColor').setAttribute('fill','rgb('+tint.join(',')+')')
+ }
+ const labels=[], badges=[]
+ cells.forEach((cell,i)=>{
+  const n=+cell.dataset.number
+  const empty=cell.getAttribute('fill')==='white'
+  const active=empty&&state.selected===n
+  cell.classList.toggle('target',active)
+  const point=state.points?.[i]
+  if(!empty||!point?.r)return
+  const {x,y,r}=point
+  if(active){
+   const radius=Math.max(14,Math.min(25,r*.85))
+   const size=radius*(n>9?1.03:1.32)
+   badges.push(`<g transform="translate(${x} ${y})"><g class="badge" data-index="${i}">
+    <circle r="${radius+2}" fill="#ffdb45" stroke="#442276" stroke-width="2"/>
+    <circle r="${radius-1}" fill="#5326bd"/>
+    <text y="0" font-size="${size}">${n}</text>
+   </g></g>`)
+  }else{
+   const size=Math.max(9,Math.min(25,r*(n>9?1.25:1.75)))
+   labels.push(`<text x="${x}" y="${y}" font-size="${size}">${n}</text>`)
+  }
+ })
+ $('numbers').innerHTML=labels.join('')+badges.join('')
+ for(const b of $('paints').children){
+  b.disabled=!remaining.has(+b.dataset.number)
+  b.setAttribute('aria-pressed',+b.dataset.number===state.selected)
+ }
+ // Scroll only the swatches, keeping the drawing under the child's finger.
+ const palette=$('paints')
+ const selected=palette.children[state.selected-1]
+ if(selected&&palette.scrollHeight>palette.clientHeight){
+  const bounds=palette.getBoundingClientRect()
+  const box=selected.getBoundingClientRect()
+  if(box.top<bounds.top+4)palette.scrollTop+=box.top-bounds.top-5
+  else if(box.bottom>bounds.bottom-4)palette.scrollTop+=box.bottom-bounds.bottom+5
+ }
+ $('progress').max=cells.length
+ $('progress').value=done
+ $('score').textContent=remaining.size?done+' / '+cells.length:'🏆'
+}
+
+function paintNumber(ev){
+ if(!state.selected)return
+ let cell=ev.target
+ // A badge can extend beyond a tiny region. Its visible rim is tappable too.
+ if(!cell.classList.contains('target')&&ev.clientX!=null){
+  const pos=new DOMPoint(ev.clientX,ev.clientY).matrixTransform(art.getScreenCTM().inverse())
+  for(const badge of [...$('numbers').querySelectorAll('.badge')].reverse()){
+   const index=+badge.dataset.index
+   const point=state.points[index]
+   if(Math.hypot(pos.x-point.x,pos.y-point.y)<=badge.firstElementChild.r.baseVal.value){
+    cell=art.querySelectorAll('[data-number]')[index]
+    break
+   }
+  }
+ }
+ if(+cell.dataset.number!==state.selected||cell.getAttribute('fill')!=='white'){
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   $('paints').children[state.selected-1].animate([{transform:'scale(1)'},{transform:'scale(1.2)'},{transform:'scale(1)'}],350)
+  }
+  return
+ }
+ remember()
+ cell.setAttribute('fill',state.colors[state.selected-1])
+ showNumbers()
+ feedback.start(ev,state.selected?'bucket':'stars')
+}
 </script>
 <script>const sessions = new Map()
 let galleryScroll = 0
@@ -2967,14 +3231,19 @@ function route() {
     return
   }
 
-  if (!sessions.has(drawing.id)) {
+  const key = guided ? 'numbers:'+drawing.id : drawing.id
+  if (!sessions.has(key)) {
     // One editable sheet behind the opaque shapes, also included in history and PNGs.
     const paper = '<rect class="paper" width="700" height="550" fill="white"/>'
-    sessions.set(drawing.id, {html: paper + outlined(drawing.artwork, 5.5), past: [], future: []})
+    sessions.set(key, {html: paper + outlined(drawing.artwork, 5.5), past: [], future: []})
   }
-  state = sessions.get(drawing.id)
+  state = sessions.get(key)
   $('drawingName').textContent = drawing.name
   art.innerHTML = state.html
+  $('editor').classList.toggle('guided',guided)
+  moveMode(false)
+  if(guided)openGuide(drawing)
+  else $('numbers').replaceChildren()
   refresh()
   window.scrollTo(0, 0)
 }

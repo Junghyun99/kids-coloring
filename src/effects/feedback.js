@@ -42,8 +42,8 @@ const feedback = (() => {
     {duration,easing:'ease-out'}).onfinish=()=>particle.remove()
   }
  }
- function start(ev){
-  active=color==='white'?'erase':mode
+ function start(ev,toolId){
+  active=toolId||(color==='white'?'erase':mode)
   last=lastSound=performance.now()
   x=ev.clientX
   y=ev.clientY

@@ -7,8 +7,9 @@ function moveMode(on) {
  drag = null
  tip.hidden = true
  $('pan').setAttribute('aria-pressed', moving)
- art.style.touchAction = moving || brush() ? 'none' : 'manipulation'
- art.style.cursor = moving ? 'grab' : brush() ? 'none' : 'crosshair'
+ const drawing=brush()&&!$('editor').classList.contains('guided')
+ art.style.touchAction = moving || drawing ? 'none' : 'manipulation'
+ art.style.cursor = moving ? 'grab' : drawing ? 'none' : 'crosshair'
 }
 function setView(next) {
  level = next
@@ -16,6 +17,7 @@ function setView(next) {
  centerX = Math.max(w/2, Math.min(700-w/2, centerX))
  centerY = Math.max(h/2, Math.min(550-h/2, centerY))
  art.setAttribute('viewBox', [centerX-w/2, centerY-h/2, w, h].join(' '))
+ $('numbers').setAttribute('viewBox',art.getAttribute('viewBox'))
  $('smaller').disabled = $('pan').disabled = !level
  $('larger').disabled = level === scales.length-1
  if(!level) moveMode(false)

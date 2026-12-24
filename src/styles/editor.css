@@ -160,7 +160,7 @@ nav{margin:14px auto}
 #back svg,#save svg,nav svg{width:31px;height:31px}
 #localErase{padding:2px;min-height:34px}
 #localErase svg{width:30px;height:30px}
-#editor[data-brush=erase] aside{visibility:hidden}
+#editor:not(.guided)[data-brush=erase] aside{visibility:hidden}
 @media(max-width:660px){
  #tools>button svg{height:32px}
  #back,#save,nav button{padding:3px 8px}
@@ -173,4 +173,47 @@ nav{margin:14px auto}
 @media(max-width:420px){
  #homeControls{gap:4px}
  #homeControls button,#editor #save{width:39px;height:40px;padding:2px}
+}
+
+/* Number matching */
+#actions,#playModes,#playModes button span,#switchMode span{display:flex;align-items:center;justify-content:center;gap:6px}
+#playModes{gap:12px;margin:22px auto}
+#playModes button{width:125px;height:56px;padding:5px}
+#playModes button[aria-pressed=true]{background:#eee6ff;border:3px solid #9164e7;box-shadow:0 4px #bf9eff}
+#playModes i,#switchMode i{background:#ff676f;color:white;font:bold 22px/34px system-ui;border-radius:9px;width:30px;text-shadow:0 1px 2px #0005}
+#playModes i:nth-child(2),#switchMode i:nth-child(2){background:#19ba96}
+#playModes i:last-child,#switchMode i:last-child{background:#537cf7}
+#switchMode{height:43px;padding:2px 5px}
+#switchMode span{gap:1px}
+#switchMode i{font-size:15px;width:14px;line-height:23px;border-radius:5px}
+#switchMode svg{width:30px;height:30px}
+#guideStatus,#paints,#numbers,.guided #tools,.guided #colors,.guided #localErase{display:none}
+.guided #guideStatus{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:12px}
+#sample{width:90px;border-radius:12px;display:flex;overflow:hidden;border:2px solid #fff}
+#sample svg{width:100%}
+#progress{accent-color:#7850dd;width:min(42%,260px);height:18px}
+#score{font-size:17px}
+.guided #numbers{display:block;position:absolute;width:100%;height:100%;pointer-events:none}
+#numbers text{text-anchor:middle;dominant-baseline:central;fill:#372844;stroke:white;stroke-width:3;paint-order:stroke;font-weight:900}
+#numbers .badge text{fill:white;stroke:none}
+@media(prefers-reduced-motion:no-preference){
+ #numbers .badge{animation:guidePop .55s ease-out}
+}
+@keyframes guidePop{0%{transform:scale(.85)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+.guided #art .target{fill:url(#checks)}
+.guided #paints{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-height:70dvh;overflow:auto;padding:6px}
+#paints button{position:relative;padding:0;min-width:0;height:clamp(38px,6dvh,55px);border-radius:15px;border:1px solid #3a164c26;box-shadow:inset 0 -4px #0001;color:white;font:bold 25px system-ui;text-shadow:0 1px 3px #301939;-webkit-text-stroke:1px #332347}
+#paints button[aria-pressed=true]{outline:3px solid #7951df;outline-offset:1px}
+#paints button:disabled{opacity:.55}
+#paints button:disabled:after{content:"✓";position:absolute;right:-3px;bottom:-3px;border-radius:50%;background:#177547;color:white;font:15px/18px system-ui;width:18px;-webkit-text-stroke:0}
+@media(max-width:880px){
+ .guided #guideStatus{grid-row:2;margin:0}
+ .guided #paints{grid-template-columns:repeat(auto-fit,minmax(38px,1fr));max-height:155px;gap:8px}
+ .guided #paints button{height:39px;font-size:21px}
+ #sample{width:66px}
+}
+@media(max-width:420px){
+ #actions{gap:3px}
+ #switchMode{height:40px;padding:0 2px}
+ #switchMode i{width:12px;font-size:13px}
 }

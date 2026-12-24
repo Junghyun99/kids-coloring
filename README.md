@@ -8,6 +8,12 @@
 
 저장소를 내려받아 브라우저에서 `index.html`을 엽니다. 별도 설치나 빌드가 필요 없습니다.
 
+## 두 가지 색칠 방식
+
+- **자유 색칠**은 색연필과 붓 아이콘으로 고릅니다. 11개 도구를 사용합니다.
+- **번호 색칠**은 1·2·3 아이콘으로 고릅니다. 미리보기의 색을 같은 번호끼리 묶고 배경도 한 칸으로 셉니다. 팔레트에서 번호를 고르고 체크무늬 칸이나 보라색 번호 배지를 누르세요. 흰색처럼 밝은 색에는 보라색을 섞어 체크무늬를 강조합니다. 기기의 동작 줄이기를 켜면 배지의 움직임이 생략됩니다. 다른 번호의 칸은 그대로 유지됩니다. 한 색을 끝내면 다음 번호를 선택하고 모두 칠하면 트로피가 나타납니다.
+- 색칠판에서 저장 버튼 옆 아이콘을 누르면 같은 도안의 다른 모드로 전환합니다. 모드별 작업과 되돌리기 기록은 현재 페이지가 열려 있는 동안 별도로 유지됩니다. PNG에는 번호와 체크무늬가 들어가지 않습니다.
+
 ## 사용법
 
 - 네 칸(전체), 곰(동물), 왕관(동화 인물), 사과(과일), 당근(채소) 그림에서 그림을 고릅니다. [새 도안 40개와 배경 목록](COLLECTION.md)도 볼 수 있습니다.
@@ -83,6 +89,7 @@ python3 -m pip install -r tests/requirements-test.txt
 python3 -m playwright install chromium
 python3 scripts/build.py
 python3 tests/smoke.py
+python3 tests/check_numbers.py
 python3 tests/check_tools.py
 python3 tests/check_feedback.py
 python3 tests/check_background.py
