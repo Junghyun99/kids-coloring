@@ -13,7 +13,6 @@
 <svg width="0" height="0" style="position:absolute"><defs id="textures"></defs></svg><main>
 <div id="home">
 <h1><svg width="60" height="48" viewBox="0 0 60 48"><g fill="none" stroke-width="8" stroke-linecap="round"><path d="M5 37a25 28 0 0150 0" stroke="#ff7168"/><path d="M13 37a17 20 0 0134 0" stroke="#ffcb43"/><path d="M21 37a9 12 0 0118 0" stroke="#4ccabb"/></g></svg><span style="color:#ff7268">알<b style="color:#ffae28">록</b><b style="color:#36ba93">달</b><b style="color:#6487ef">록</b></span> 색칠놀이</h1>
-<h2>어떤 그림을 색칠할까요?</h2>
 <div id="themes" role="group" aria-label="그림 주제"></div>
 <div id="gallery"></div>
 </div>
@@ -29,10 +28,15 @@
 </header>
 <section>
 <div><div id="tools"><button id="pencil">색연필</button>
+<button id="crayon">크레파스</button>
+<button id="watercolor" aria-label="수채화 붓">수채화</button>
+<button id="marker">형광펜</button>
 <button id="bucket">물통</button>
+<button id="roller" aria-label="무늬 롤러">롤러</button>
 <button id="glitter">반짝이풀</button>
+<button id="stars" aria-label="별빛 브러시">별빛</button>
+<button id="spray">스프레이</button>
 <button id="sticker">스티커</button>
-<button id="moreTools" aria-haspopup="dialog" aria-label="도구함"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="3"/><path d="M8 7V4h8v3M2 13h20M12 11v5"/></svg><span>도구함</span></button>
 <button id="erase">지우개</button>
 <div id="sizes" aria-label="도구 굵기" role="group"></div></div>
 <article><svg xmlns="http://www.w3.org/2000/svg" id="art" viewBox="0 0 700 550"></svg></article><nav><button id="undo" aria-label="되돌리기" title="되돌리기">되돌리기</button>
@@ -42,9 +46,6 @@
 <aside><h2 id="paletteTitle">색깔 선택</h2><div id="colors"></div><button id="localErase"></button>
 <p id="hint" hidden>처음 누른 칸 안에서만 지워져요.</p></aside></section></div></main><div id="tip" hidden></div>
 
-<dialog id="toolbox" aria-labelledby="toolTitle"><div>
-<h2 id="toolTitle">도구함<button id="closeTools" aria-label="닫기">×</button></h2>
-<div id="extras"></div></div></dialog>
 <script src="src/core/shared.js"></script>
 <!-- drawings -->
 <script src="assets/drawings/animals/animals.js"></script>
@@ -100,8 +101,8 @@
 <script src="src/tools/brush.js"></script>
 <script src="src/effects/textures.js"></script>
 <script src="src/tools/extra.js"></script>
+<script src="src/ui/icons.js"></script>
 <script src="src/ui/palette.js"></script>
-<script src="src/ui/toolbox.js"></script>
 <script src="src/ui/toolbar.js"></script>
 <script src="src/core/editor.js"></script>
 <script src="src/core/export.js"></script>

@@ -26,7 +26,7 @@ with sync_playwright() as pw:
             return page.evaluate('x=>{const p=new DOMPoint(x,235).matrixTransform(art.getScreenCTM());return [p.x,p.y]}',x)
         initial=save()
         for tool in sys.argv[1:] or page.evaluate('Object.keys(extraTools)'):
-            page.tap('#moreTools')
+            assert page.locator('#tools > button:visible').count()==11
             page.tap('#'+tool)
             assert page.evaluate('mode')==tool
             page.tap('#colors .rainbow')

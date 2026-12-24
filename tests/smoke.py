@@ -22,6 +22,8 @@ with sync_playwright() as pw:
         assert not errors, errors
         count = page.locator('#gallery button').count()
         assert count >= 46
+        assert page.locator("#gallery button[aria-label]").count() == count
+        assert page.locator("#themes button[aria-label] svg").count() >= 5
         page.wait_for_selector('#gallery button:first-child svg g',state='attached')
         assert page.locator('#gallery svg > g').count() < count
         page.locator('#gallery button').last.scroll_into_view_if_needed()
@@ -32,6 +34,7 @@ with sync_playwright() as pw:
         page.locator('#themes button').first.click()
         page.locator('#gallery button').first.click()
         page.wait_for_selector('#art')
+        assert page.locator('#tools > button[aria-label] > svg:visible').count() == 11
         for tool in ('bucket','pencil','glitter','erase','sticker'):
             page.tap('#'+tool)
             if tool in ('bucket','pencil','glitter'):

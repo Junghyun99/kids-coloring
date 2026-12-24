@@ -18,14 +18,14 @@ function paintTile(hex,glitter=true,decorate){
  if(!glitter)return c.toDataURL()
  ctx.fillStyle=bands(['#28004355','#ffffff00','#ffffff38','#ffffffaa','#ffffff18','#ffffff00','#38004238','#ffffff28'])
  ctx.fillRect(0,0,80,80)
- for(let i=0;i<1750;i++){
+ for(let i=0;i<1150;i++){
   const size=.4+Math.random()**2*1.9
   ctx.fillStyle=Math.random()<.7?'white':'#180734'
   ctx.globalAlpha=Math.random()**2
   ctx.fillRect(Math.random()*80,Math.random()*80,size,size)
  }
  ctx.globalAlpha=1
- for(const [x,y,r] of [[12,15,7],[59,32,8],[29,63,6],[36,36,4],[70,68,5],[43,9,4],[8,49,4],[49,55,3]]){
+ for(const [x,y,r] of [[12,15,10],[59,32,11],[29,63,9],[36,36,4],[70,68,5],[43,9,4],[8,49,4],[49,55,3]]){
   const glow=ctx.createRadialGradient(x,y,0,x,y,r)
   glow.addColorStop(0,'white')
   glow.addColorStop(1,'#ffffff00')

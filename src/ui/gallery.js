@@ -27,8 +27,7 @@ for (const drawing of drawings.values()) {
   })
   card.dataset.category = drawing.category
   card.style.setProperty('--paper', drawing.background)
-  card.innerHTML = `<svg aria-hidden="true" viewBox="0 0 700 550"></svg>
-    <span>${drawing.name}<b aria-hidden="true">→</b></span>`
+  card.innerHTML = `<svg aria-hidden="true" viewBox="0 0 700 550"></svg>`
   const svg = card.querySelector('svg')
   svg.dataset.id = drawing.id
   if (previews) previews.observe(svg)
@@ -43,7 +42,8 @@ for (const category of ['전체', ...categories]) {
       card.hidden = category !== '전체' && card.dataset.category !== category
     }
   })
-  tab.textContent = category
+  if(pictures[category]) tab.innerHTML=pictures[category]
+  else tab.textContent=category
   tab.setAttribute('aria-pressed', category === '전체')
 }
 

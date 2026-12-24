@@ -1,6 +1,6 @@
 // Extra brushes share the editor's clip, history and erase layers.
 const extraTools = {
- crayon: {name:'크레파스', initial:1, texture:crayonGrain},
+ crayon: {name:'크레파스', initial:1, texture:crayonGrain,style:path=>path.setAttribute("stroke-linecap","square")},
  watercolor:{name:"수채화 붓",short:"수채화",initial:7,texture:wash,style:watercolor},
  marker:{name:"형광펜",initial:2,style:highlight,title:"형광 색상",
   colors:"ff2544 ff7900 fff000 b5ff00 21ff56 00ffd0 00ceff 345eff ab40ff ff39bb ffab47 e800ff".split(" "),
@@ -12,10 +12,21 @@ const extraTools = {
 }
 
 function crayonGrain(ctx) {
+ // Dry wax leaves long broken streaks with a consistent grain direction.
  ctx.globalCompositeOperation='destination-out'
- for(let n=0;n<2300;n++){
-  ctx.globalAlpha=.2+Math.random()*.8
-  ctx.fillRect(Math.random()*80,Math.random()*80,.5+Math.random()*2.5,.5+Math.random())
+ ctx.lineCap='round'
+ for(let n=0;n<390;n++){
+  const x=Math.random()*80,y=Math.random()*80
+  const length=2+Math.random()**2*17
+  const rise=length*(.45+Math.random()*.13)
+  ctx.globalAlpha=.18+Math.random()*.65
+  ctx.lineWidth=.6+Math.random()*.95
+  for(const dx of [0,-80])for(const dy of [0,80]){
+   ctx.beginPath()
+   ctx.moveTo(x+dx,y+dy)
+   ctx.lineTo(x+dx+length,y+dy-rise)
+   ctx.stroke()
+  }
  }
 }
 

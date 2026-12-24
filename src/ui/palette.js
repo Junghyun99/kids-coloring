@@ -30,7 +30,7 @@ function palette(){
  $('colors').hidden=$('localErase').hidden=eraser
  $('hint').hidden=!eraser
  $('paletteTitle').textContent='지우개'
- $('localErase').textContent=mode==='sticker'?'떼기':mode==='bucket'?'칸 비우기':'덧칠 지우기'
+ pictureButton('localErase',mode==='sticker'?'떼기':mode==='bucket'?'칸 비우기':'덧칠 지우기')
  if(eraser){choose(null);return}
  const stickers=mode==='sticker', glitter=mode==='glitter'
  $('paletteTitle').textContent=stickers?'스티커 선택':glitter?'반짝이 색상':'색깔 선택'
