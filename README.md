@@ -20,6 +20,7 @@
   - 별빛 브러시는 별을 일정한 간격으로 찍습니다. 스프레이는 누르고 있는 동안 점이 촘촘해집니다.
 - 스티커를 고르고 그림을 눌러 붙입니다. 팔레트의 빼기 표시가 있는 지우개를 선택한 뒤 스티커를 누르면 제거됩니다.
 - ＋와 −로 최대 3배까지 확대하고 이동 버튼으로 화면을 끌 수 있습니다. 저장하면 전체 그림이 담깁니다.
+- 처음 색칠할 때 도구별 효과음과 짧은 그림 효과가 나타납니다. 집 옆 스피커로 소리를 켜고 끕니다. 브라우저 저장소가 허용되면 설정이 유지됩니다. 기기의 동작 줄이기 설정을 켜면 그림 효과가 생략됩니다.
 - 되돌리기와 다시하기로 수정하고 보라색 아래 화살표로 PNG를 내려받습니다.
 
 그림을 바꿔도 작업 내용은 유지됩니다. 새로고침하거나 창을 닫으면 초기화되므로 먼저 저장하세요.
@@ -83,6 +84,7 @@ python3 -m playwright install chromium
 python3 scripts/build.py
 python3 tests/smoke.py
 python3 tests/check_tools.py
+python3 tests/check_feedback.py
 python3 tests/check_background.py
 python3 tests/check_page.py
 ```
@@ -99,3 +101,7 @@ python3 tests/check_page.py
 - 내부 반경 10px 미만은 주황색 검토 대상으로 표시합니다. 이 값은 `--radius`로 조정합니다. 경고만 있으면 종료 코드 0, 기능 실패가 있으면 1입니다. 작은 칸은 실제 화면에서 누르기 쉬운지 검토하세요.
 
 브라우저 없이 검사기 자체를 확인하려면 `python3 -B tests/test_check_page.py`를 실행합니다. 합성 도안으로 중앙점 선택, 인접 판정, 작은 칸, 누락과 경계 침범 검출을 검사합니다.
+
+## 효과음 관리
+
+Sound로 만든 효과음을 도구 ID와 같은 이름으로 `assets/sounds/`에 저장합니다. 빌드할 때 두 단일 HTML 파일에 MP3가 포함됩니다. `tests/check_feedback.py`로 실제 오프라인 재생, 시각 효과, 음소거와 동작 줄이기를 검사합니다.

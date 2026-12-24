@@ -165,3 +165,12 @@ nav{margin:14px auto}
  #tools>button svg{height:32px}
  #back,#save,nav button{padding:3px 8px}
 }
+#homeControls{display:flex;align-items:center;gap:6px}
+#sound{width:46px;height:43px;padding:3px;color:#7450d7}
+#sound[aria-pressed=false]{color:#827684}
+#flecks{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+#flecks i{position:absolute;font:bold 16px/1 system-ui;text-shadow:0 0 2px white,0 1px 3px #68405a88}
+@media(max-width:420px){
+ #homeControls{gap:4px}
+ #homeControls button,#editor #save{width:39px;height:40px;padding:2px}
+}

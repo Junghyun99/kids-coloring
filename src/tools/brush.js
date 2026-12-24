@@ -19,4 +19,5 @@ function beginStroke(ev){
  if(!erasing)extraTools[mode]?.style?.(stroke,width)
  if(!erasing&&extraTools[mode]?.stamp)startStamps(stroke,start,width,extraTools[mode])
  if(deepErase)eraseFill(marks,stroke)
+ feedback.start(ev)
 }

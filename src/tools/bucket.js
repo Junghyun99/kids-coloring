@@ -6,4 +6,5 @@ function fillRegion(t){
   remember()
   gaps.forEach(gap=>gap.remove())
   t.setAttribute('fill',color)
+  return true
 }

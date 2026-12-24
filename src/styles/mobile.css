@@ -98,3 +98,8 @@ button, #art { -webkit-user-select:none; user-select:none; -webkit-touch-callout
  #localErase{min-height:0;padding:1px}
  nav button svg,#back svg,#save svg{height:8dvh;max-height:34px;width:90%}
 }
+@media(orientation:landscape) and (max-height:600px){
+ #homeControls{grid-area:1/1;width:100%}
+ #homeControls button{flex:1;width:0;height:min(42px,10.5dvh);padding:1px}
+ #sound svg{height:100%}
+}

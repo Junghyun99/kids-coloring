@@ -1,6 +1,8 @@
 """Bundle local styles and scripts into a single offline HTML file."""
 from pathlib import Path
 import re
+import base64
+import json
 from catalog import register
 
 root = Path(__file__).resolve().parents[1]
@@ -9,6 +11,10 @@ root = Path(__file__).resolve().parents[1]
 def inline(match):
     tag = 'style' if match[1] else 'script'
     content = (root / (match[1] or match[2])).read_text(encoding='utf-8')
+    if match[2] == 'src/effects/sound.js':
+        clips = {f.stem: 'data:audio/mpeg;base64,' + base64.b64encode(f.read_bytes()).decode()
+                 for f in sorted((root/'assets/sounds').glob('*.mp3'))}
+        content = content.replace('const embeddedClips={}', 'const embeddedClips='+json.dumps(clips))
     return f'<{tag}>{content}</{tag}>'
 
 

@@ -33,6 +33,7 @@ art.onpointermove=ev=>{
  if(!brush()||(activeId!=null&&ev.pointerId!==activeId))return
  const pos=point(ev)
  if(stroke){
+  feedback.move(ev)
   if(stroke.extend)return stroke.extend(pos)
   const path=stroke.getAttribute('d')+'L'+pos
   stroke.setAttribute('d',path)
@@ -47,6 +48,6 @@ art.onlostpointercapture=ev=>{
 }
 art.onclick=ev=>{
  if(moving)return
- if(mode==='sticker')placeSticker(ev)
- if(mode==='bucket')fillRegion(ev.target)
+ if(mode==='sticker'&&placeSticker(ev))feedback.start(ev)
+ if(mode==='bucket'&&fillRegion(ev.target))feedback.start(ev)
 }

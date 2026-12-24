@@ -21,11 +21,12 @@ function placeSticker(ev){
  const t=ev.target
   if(color==='white'){
    const stamp=t.closest('.stamp')
-   if(stamp){remember();stamp.remove()}
+   if(stamp){remember();stamp.remove();return true}
    return
   }
   const {x,y}=new DOMPoint(ev.clientX,ev.clientY).matrixTransform(art.getScreenCTM().inverse())
   remember()
   const clamp=(n,max)=>Math.min(max-32,Math.max(32,n))
   art.insertAdjacentHTML('beforeend','<g class="stamp" pointer-events="none" transform="translate('+clamp(x,700)+' '+clamp(y,550)+')">'+decal(choices.sticker)+'</g>')
+  return true
 }

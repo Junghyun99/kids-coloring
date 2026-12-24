@@ -17,7 +17,7 @@
 <div id="gallery"></div>
 </div>
 <div id="editor" hidden>
-<header><button id="back"><span aria-hidden="true">←</span> 그림 목록</button>
+<header><div id="homeControls"><button id="back"><span aria-hidden="true">←</span> 그림 목록</button><button id="sound" aria-label="효과음"></button></div>
 <h2 id="drawingName"></h2><div id="zoom" role="group" aria-label="화면 확대와 이동">
 <button id="smaller" aria-label="축소" title="축소">−</button>
 <button id="pan" aria-label="그림 이동" title="그림 이동" aria-pressed="false">
@@ -104,6 +104,8 @@
 <script src="src/ui/icons.js"></script>
 <script src="src/ui/palette.js"></script>
 <script src="src/ui/toolbar.js"></script>
+<script src="src/effects/sound.js"></script>
+<script src="src/effects/feedback.js"></script>
 <script src="src/core/editor.js"></script>
 <script src="src/core/export.js"></script>
 <script src="src/ui/gallery.js"></script>
