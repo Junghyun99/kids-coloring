@@ -125,3 +125,7 @@ button, #art { -webkit-user-select:none; user-select:none; -webkit-touch-callout
  #themes button{height:43px;padding:2px;width:62px}
  #themes svg{height:34px}
 }
+@media(orientation:landscape) and (max-height:600px){
+ .pixel #paints:has(button:nth-child(11)){gap:1.7dvh 7px}
+ .pixel #paints:has(button:nth-child(11)) button{height:min(9.1dvh,44px)}
+}

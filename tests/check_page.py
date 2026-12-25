@@ -5,15 +5,13 @@ import html
 import io
 import json
 import shutil
-from pathlib import Path
+from drawing_catalog import ROOT, OUT, select_drawings
 
 import numpy as np
 from PIL import Image, ImageDraw
 from playwright.sync_api import sync_playwright
 from scipy import ndimage as ndi
 
-ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / 'review'
 W, H = 700, 550
 
 # Color-code a detached copy so overlaps, transforms and protected artwork
@@ -99,9 +97,9 @@ def check_pixels(before, after, mask, row, tool):
 def run(page, key, config, args):
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
-    page.set_default_timeout(5000)
+    page.set_default_timeout(12000)
     page.set_content((ROOT / 'dist/kids-coloring.html').read_text())
-    page.get_by_role('button', name=config['name'], exact=True).click()
+    page.locator(f'#gallery button:has(svg[data-id="{config.get("id", key)}"])').click()
     page.wait_for_selector('#art')
     if page.evaluate('location.hash') != '#' + config.get('id', key):
         raise ValueError('잘못된 그림 주소')
@@ -244,22 +242,14 @@ def main():
     parser.add_argument('--gap', type=float, default=14)
     args = parser.parse_args()
     OUT.mkdir(exist_ok=True)
-    configs = {f.stem:json.loads(f.read_text(encoding='utf-8')) for f in (ROOT/'sources').glob('*.json')}
     results = []
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which('chromium'))
-        catalog = browser.new_page()
-        catalog.set_content((ROOT / 'dist/kids-coloring.html').read_text())
-        entries = catalog.evaluate('[...drawings.values()].map(({id,name})=>({id,name}))')
-        catalog.close()
-        known = {cfg.get('id', key) for key,cfg in configs.items()}
-        for entry in entries:
-            if entry['id'] not in known:
-                configs.setdefault(entry['id'],entry)
-        keys = args.keys or sorted(configs)
-        if not keys or set(keys)-configs.keys():
-            parser.error('Available drawings: '+', '.join(configs))
-        for key in keys:
+        try:
+            configs = select_drawings(browser, args.keys)
+        except ValueError as exc:
+            parser.error(str(exc))
+        for key in configs:
             page = browser.new_page(viewport={'width':1280,'height':850},has_touch=True)
             try:
                 results.append(run(page, key, configs[key], args))

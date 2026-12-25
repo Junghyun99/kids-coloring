@@ -1,20 +1,27 @@
-let guided=false
+let guided=false, pixelMode=false, lastGuide=true
 const numberIcon='<span aria-hidden="true"><i>1</i><i>2</i><i>3</i></span>'
 $('freeMode').innerHTML=pictures.pencil+pictures.watercolor
 $('numberMode').innerHTML=numberIcon
 
 function setPlayMode(next){
- guided=next
- select('playModes',$(guided?'numberMode':'freeMode'))
+ if(next)lastGuide=next
+ const wasPixel=pixelMode
+ pixelMode=next==='pixel'
+ guided=!!next
+ select('playModes',$(pixelMode?'pixelMode':guided?'numberMode':'freeMode'))
+ if(wasPixel!==pixelMode){
+  for(const svg of document.querySelectorAll('#gallery svg[data-ready]'))renderPreview(svg)
+ }
  const toggle=$('switchMode')
- toggle.innerHTML=guided?pictures.pencil:numberIcon
- toggle.title=guided?'자유 색칠':'번호 색칠'
+ toggle.innerHTML=guided?pictures.pencil:lastGuide==='pixel'?$('pixelMode').innerHTML:numberIcon
+ toggle.title=guided?'자유 색칠':lastGuide==='pixel'?'픽셀 색칠':'번호 색칠'
  toggle.setAttribute('aria-label',toggle.title)
  if(state)route()
 }
 $('freeMode').onclick=()=>setPlayMode(false)
+$('pixelMode').onclick=()=>setPlayMode('pixel')
 $('numberMode').onclick=()=>setPlayMode(true)
-$('switchMode').onclick=()=>setPlayMode(!guided)
+$('switchMode').onclick=()=>setPlayMode(guided?false:lastGuide)
 setPlayMode(false)
 
 // Rasterize a hidden ID map. A shape's bounding-box center may be in a hole,

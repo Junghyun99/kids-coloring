@@ -8,6 +8,8 @@ function outlined(content, width) {
 // Keep card dimensions stable while deferring the expensive SVG paths.
 function renderPreview(svg) {
   const drawing = drawings.get(svg.dataset.id)
+  svg.dataset.ready='true'
+  if(pixelMode)return pixelArt.preview(svg,drawing)
   svg.innerHTML = outlined(drawing.preview, 8)
 }
 
@@ -48,8 +50,10 @@ for (const category of ['전체', ...categories]) {
 }
 
 function route() {
-  setView(0)
-  if (state) state.html = art.innerHTML
+  setView(0,null)
+  pixelArt.end()
+  $('save').disabled=false
+  if (state&&!state.marks) state.html = art.innerHTML
   tip.hidden = true
   const drawing = drawings.get(location.hash.slice(1))
   $('home').hidden = !!drawing
@@ -62,7 +66,8 @@ function route() {
     return
   }
 
-  const key = guided ? 'numbers:'+drawing.id : drawing.id
+  const key = pixelMode ? "pixel:"+drawing.id : guided ? 'numbers:'+drawing.id : drawing.id
+  if(pixelMode&&!sessions.has(key))sessions.set(key,{html:'',past:[],future:[]})
   if (!sessions.has(key)) {
     // One editable sheet behind the opaque shapes, also included in history and PNGs.
     const paper = '<rect class="paper" width="700" height="550" fill="white"/>'
@@ -72,8 +77,10 @@ function route() {
   $('drawingName').textContent = drawing.name
   art.innerHTML = state.html
   $('editor').classList.toggle('guided',guided)
+  $('editor').classList.toggle('pixel',pixelMode)
   moveMode(false)
-  if(guided)openGuide(drawing)
+  if(pixelMode)pixelArt.open(drawing)
+  else if(guided)openGuide(drawing)
   else $('numbers').replaceChildren()
   refresh()
   window.scrollTo(0, 0)

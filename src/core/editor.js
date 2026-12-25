@@ -17,6 +17,7 @@ art.onpointerdown=ev=>{
   art.style.cursor='grabbing'
   return
  }
+ if(pixelMode)return pixelArt.start(ev)
  if(!guided)beginStroke(ev)
 }
 art.onpointermove=ev=>{
@@ -30,6 +31,7 @@ art.onpointermove=ev=>{
   setView(level)
   return
  }
+ if(pixelMode)return pixelArt.move(ev)
  if(guided||!brush()||(activeId!=null&&ev.pointerId!==activeId))return
  const pos=point(ev)
  if(stroke){
@@ -43,11 +45,12 @@ art.onpointermove=ev=>{
 }
 art.onpointerleave=()=>tip.hidden=true
 art.onlostpointercapture=ev=>{
+ pixelArt.end(ev)
  if(drag?.id===ev.pointerId)moveMode(true)
  if(ev.pointerId===activeId){stroke?.stop?.();stroke=null;activeId=null;tip.hidden=true}
 }
 art.onclick=ev=>{
- if(moving)return
+ if(moving||pixelMode)return
  if(guided)return paintNumber(ev)
  if(mode==='sticker'&&placeSticker(ev))feedback.start(ev)
  if(mode==='bucket'&&fillRegion(ev.target))feedback.start(ev)
