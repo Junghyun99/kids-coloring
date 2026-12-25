@@ -1,6 +1,6 @@
 ---
 name: coloring-page
-description: 아동용 색칠놀이 도안을 생성하거나 PNG 선화를 칸별 SVG로 변환해 등록하고 자유·번호·픽셀 색칠 세 모드를 검증할 때 사용한다. 그림의 의미와 사용성은 LLM이 검토하고 변환과 기능 검사는 로컬 스크립트로 실행한다.
+description: 아동용 색칠놀이 도안을 생성하거나 PNG 선화를 칸별 SVG로 변환해 등록하고 자유 색칠·번호 색칠·점 잇기·픽셀 색칠 네 모드를 검증할 때 사용한다. 그림의 의미와 사용성은 LLM이 검토하고 변환과 기능 검사는 로컬 스크립트로 실행한다.
 ---
 
 # 색칠놀이 도안 제작
@@ -15,7 +15,7 @@ description: 아동용 색칠놀이 도안을 생성하거나 PNG 선화를 칸�
 | SVG 변환 | 분리할 부위, 고정할 세부 묘사, 보정 위치 | `trace.cjs`가 흑백 분리, 윤곽 추출, 곡선 변환, 칸 계산 |
 | 미리보기 | 기본 배색의 적합성, 필요한 색 변경 | `trace.cjs`가 기본 팔레트와 지정 색 적용 |
 | 등록 | 검토한 도안 이름과 예상 칸 수 확정 | `trace.cjs --write`가 SVG와 JS 생성, 목록 등록, 단일 HTML 빌드 |
-| 기능 검사 | 작은 칸, 번호 가독성, 픽셀 완성본의 식별성 검토 | `check_all_modes.py`가 빌드, 세 모드 브라우저 검사, 검토 이미지와 보고서 생성 |
+| 기능 검사 | 작은 칸, 번호 가독성, 픽셀 완성본의 식별성 검토 | `check_all_modes.py`가 빌드, 네 모드 브라우저 검사, 검토 이미지와 보고서 생성 |
 
 새 그림은 이미지 생성 도구로 만든다. PNG와 검토된 JSON이 있으면 변환과 기능 검사는 모델 호출 없이 실행할 수 있다.
 
@@ -45,7 +45,7 @@ description: 아동용 색칠놀이 도안을 생성하거나 PNG 선화를 칸�
 
 `node scripts/trace.cjs puppy --write`로 예상 칸 수를 확인하고 `assets/drawings/animals/puppy.svg`, 같은 경로의 JS, `assets/manifest.json`, `index.html`, `dist/kids-coloring.html`, `dist/kids-coloring-mobile.html`을 갱신한다. 출력 폴더는 JSON의 category와 `scripts/catalog.py`의 매핑으로 정한다. 새 파일은 빌드에서 자동 등록된다. 목록 순서를 지정할 때만 `assets/order.txt`에 파일 키를 추가하고 다시 빌드한다. 생성된 경로를 직접 수정하지 말고 원본이나 설정을 수정해 재생성한다.
 
-### 4. 스크립트 실행 — 세 모드 통합 검사
+### 4. 스크립트 실행 — 네 모드 통합 검사
 
 새로 등록한 모든 도안에 대해 `python3 tests/check_all_modes.py puppy`를 실행한다. 파일 키와 앱 ID를 모두 받는다. 여러 도안은 `puppy dino`처럼 나열한다. 키를 생략하면 전체 도안과 공통 동작까지 검사하므로 시간이 오래 걸린다. 통합 검사는 단일 HTML 두 개를 다시 빌드하며 PNG 변환은 수행하지 않는다.
 
@@ -53,11 +53,12 @@ description: 아동용 색칠놀이 도안을 생성하거나 PNG 선화를 칸�
 
 - **자유 색칠** — PC에서 칸별 터치 물통, 마우스 색연필, 이웃 칸 침범과 되돌리기를 검사한다. 대표 칸에서 다시하기, 지우개, 반짝이풀과 PNG 저장도 확인한다.
 - **번호 색칠** — PC와 모바일에서 배경을 포함해 번호 위치, 미리보기 색과 채운 색의 일치, 완성을 확인한다.
+- **점 잇기** — `src/ui/dots.js`가 SVG에서 면적이 가장 큰 외곽선을 찾아 번호를 배치한다. PC와 모바일에서 번호 간격, 터치 위치, 순차 연결과 색칠판 전환을 검사한다. 보고서에서 번호가 주요 대상을 따라 놓였는지 확인한다. 배경과 합쳐져 형태가 흐려지면 선화와 구도를 검토한다.
 - **픽셀 색칠** — PC와 모바일에서 56×44 도안을 28×22씩 왼쪽 위, 오른쪽 위, 왼쪽 아래, 오른쪽 아래 순으로 검사한다. 칠할 칸이 없는 구역은 건너뛴다. 드래그와 구역 이동, 전체 완성을 확인한다.
 
 `review/all-modes.html`에서 이미지와 결과를, `review/all-modes.json`에서 모드별 수치와 오류를 확인한다. 자유 색칠 상세 자료는 `review/report.html`과 `review/report.json`에 있다. 검사 번호는 편집 가능한 칸의 순번이다. JSON 설정에는 변환기의 윤곽 번호를 사용한다.
 
-개별 재검사는 빌드 후 `python3 tests/check_page.py puppy`, `python3 tests/check_numbers.py puppy`, `python3 tests/check_pixels.py puppy`로 실행한다. 공통 앱 변경 시 `python3 tests/smoke.py`와 `python3 tests/check_background.py`, 등록 로직 변경 시 `python3 tests/check_registration.py`도 실행한다.
+개별 재검사는 빌드 후 `python3 tests/check_page.py puppy`, `python3 tests/check_numbers.py puppy`, `python3 tests/check_dots.py puppy`, `python3 tests/check_pixels.py puppy`로 실행한다. 공통 앱 변경 시 `python3 tests/smoke.py`와 `python3 tests/check_background.py`, 등록 로직 변경 시 `python3 tests/check_registration.py`도 실행한다.
 
 ### 5. LLM 판단 — 결과 검토와 재시도
 

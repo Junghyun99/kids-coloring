@@ -258,6 +258,28 @@ nav{margin:14px auto}
 @media (pointer:coarse) and (hover:none){
  #zoom button:not(#fitView){display:none}
 }
+
+#dotMode svg{width:70px;height:100%;max-width:100%}
+#nextDot{display:none}
+.connecting #art>*{visibility:hidden}
+.connecting #numbers text{stroke:none;fill:#523114}
+.connecting #paints,.connecting #paletteTitle,.connecting #hint{display:none}
+.connecting #nextDot{
+ display:grid;place-items:center;margin:6px auto;width:min(100%,70px);aspect-ratio:1;
+ border-radius:50%;background:#ffb635;border:3px solid #fa8d22;color:#523114;
+ font:bold 32px system-ui;box-shadow:0 4px #f6d19b
+}
+@media(prefers-reduced-motion:no-preference){
+ .drawingLine{stroke-dasharray:1;animation:joinDots .28s ease-out}
+ @keyframes joinDots{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media(max-width:560px){
+ #playModes{gap:5px}
+ #playModes button{min-width:0;width:23%;padding:2px}
+ #playModes i{width:28%;font-size:16px}
+ #playModes button span{gap:1px}
+ #freeMode svg{max-width:47%}
+}
 </style>
 <style>/* Drawing library */
 #home {padding:clamp(28px,8vh,96px) 0}
@@ -438,6 +460,7 @@ button, #art { -webkit-user-select:none; user-select:none; -webkit-touch-callout
 <div id="playModes" role="group" aria-label="색칠 방식">
 <button id="freeMode" aria-label="자유 색칠" title="자유 색칠"></button>
 <button id="numberMode" aria-label="번호 색칠" title="번호 색칠"></button>
+<button id="dotMode" aria-label="점 잇기" title="점 잇기"><svg viewBox="0 0 80 46" aria-hidden="true"><path d="M13 32L39 14L66 32" stroke="#533785" stroke-width="4" fill="none"/><g fill="#ffcd60" stroke="#ef8625" stroke-width="2"><circle cx="13" cy="32" r="12"/><circle cx="39" cy="14" r="12"/><circle cx="66" cy="32" r="12"/></g><g font-size="16" font-weight="900" fill="#4f2f28" text-anchor="middle"><text x="13" y="38">1</text><text x="39" y="20">2</text><text x="66" y="38">3</text></g></svg></button>
 <button id="pixelMode" aria-label="픽셀 색칠" title="픽셀 색칠"><svg aria-hidden="true" viewBox="0 0 11 9" height="38" shape-rendering="crispEdges"><path fill="#532848" d="M2 0h2v1H2zM7 0h2v1H7zM1 1h4v1H1zM6 1h4v1H6zM0 2h11v3H0zM1 5h9v1H1zM2 6h7v1H2zM3 7h5v1H3zM4 8h3v1H4z"/><path fill="#ff5579" d="M2 1h2v1H2zM7 1h2v1H7zM1 2h4v1H1zM6 2h4v1H6zM1 3h9v1H1zM2 4h7v1H2zM3 5h5v1H3zM4 6h3v1H4zM5 7h1v1H5z"/><path fill="#fff" d="M2 2h2v1H2zM2 3h1v1H2z"/></svg></button>
 </div>
 <div id="themes" role="group" aria-label="그림 주제"></div>
@@ -471,7 +494,7 @@ button, #art { -webkit-user-select:none; user-select:none; -webkit-touch-callout
 <button id="redo" aria-label="다시하기" title="다시하기">다시하기</button>
 <button id="clearAll" aria-label="모두 지우기" title="모두 지우기">모두 지우기</button>
 </nav></div>
-<aside><div id="paints" role="group" aria-label="번호 색상"></div><h2 id="paletteTitle">색깔 선택</h2><div id="colors"></div><button id="localErase"></button>
+<aside><div id="nextDot" aria-live="polite"></div><div id="paints" role="group" aria-label="번호 색상"></div><h2 id="paletteTitle">색깔 선택</h2><div id="colors"></div><button id="localErase"></button>
 <p id="hint" hidden>처음 누른 칸 안에서만 지워져요.</p></aside></section></div></main><div id="tip" hidden></div>
 
 <script>const $=id=>document.getElementById(id),art=$('art'),ink='#332d30'
@@ -2357,6 +2380,12 @@ animals.forEach(([id, name, fur, background], k) => {
 </script>
 <!-- /drawings -->
 <script>function refresh(){
+ if(connecting()){
+  $('undo').disabled=$('clearAll').disabled=!state.dots?.count
+  $('redo').disabled=!state.dots?.redo.length
+  return
+ }
+ $('clearAll').disabled=false
  $('undo').disabled=!state.past.length
  $('redo').disabled=!state.future.length
 }
@@ -2375,8 +2404,8 @@ function change(from,to){
  refresh()
  if(guided)showNumbers()
 }
-$('undo').onclick=()=>change(state.past,state.future)
-$('redo').onclick=()=>change(state.future,state.past)
+$('undo').onclick=()=>connecting()?stepDots('undo'):change(state.past,state.future)
+$('redo').onclick=()=>connecting()?stepDots('redo'):change(state.future,state.past)
 function remember(){
  if(state.past.length>=60)state.past.shift()
  state.past.push(snapshot())
@@ -2384,6 +2413,7 @@ function remember(){
  refresh()
 }
 $('clearAll').onclick=()=>{
+ if(connecting())return stepDots('clear')
  if(pixelMode){
   if(!state.marks?.some(Boolean))return
   remember()
@@ -3118,7 +3148,7 @@ art.onpointerdown=ev=>{
   return
  }
  if(pixelMode)return pixelArt.start(ev)
- if(!guided)beginStroke(ev)
+ if(!guided&&!connecting())beginStroke(ev)
 }
 art.onpointermove=ev=>{
  if(moving){
@@ -3132,7 +3162,7 @@ art.onpointermove=ev=>{
   return
  }
  if(pixelMode)return pixelArt.move(ev)
- if(guided||!brush()||(activeId!=null&&ev.pointerId!==activeId))return
+ if(connecting()||guided||!brush()||(activeId!=null&&ev.pointerId!==activeId))return
  const pos=point(ev)
  if(stroke){
   feedback.move(ev)
@@ -3151,6 +3181,7 @@ art.onlostpointercapture=ev=>{
 }
 art.onclick=ev=>{
  if(moving||pixelMode||ignoreTap)return
+ if(connecting())return touchDot(ev)
  if(guided)return paintNumber(ev)
  if(mode==='sticker'&&placeSticker(ev))feedback.start(ev)
  if(mode==='bucket'&&fillRegion(ev.target))feedback.start(ev)
@@ -3486,7 +3517,7 @@ const pixelArt=(()=>{
  return {preview,open,draw,start,move,end}
 })()
 </script>
-<script>let guided=false, pixelMode=false, lastGuide=true
+<script>let dotMode=false, guided=false, pixelMode=false, lastGuide=true
 const numberIcon='<span aria-hidden="true"><i>1</i><i>2</i><i>3</i></span>'
 $('freeMode').innerHTML=pictures.pencil+pictures.watercolor
 $('numberMode').innerHTML=numberIcon
@@ -3495,21 +3526,30 @@ function setPlayMode(next){
  if(next)lastGuide=next
  const wasPixel=pixelMode
  pixelMode=next==='pixel'
- guided=!!next
- select('playModes',$(pixelMode?'pixelMode':guided?'numberMode':'freeMode'))
+ dotMode=next==='dots'
+ guided=!!next&&!dotMode
+ select('playModes',$(dotMode?'dotMode':pixelMode?'pixelMode':guided?'numberMode':'freeMode'))
  if(wasPixel!==pixelMode){
   for(const svg of document.querySelectorAll('#gallery svg[data-ready]'))renderPreview(svg)
  }
  const toggle=$('switchMode')
- toggle.innerHTML=guided?pictures.pencil:lastGuide==='pixel'?$('pixelMode').innerHTML:numberIcon
- toggle.title=guided?'자유 색칠':lastGuide==='pixel'?'픽셀 색칠':'번호 색칠'
+ toggle.innerHTML=dotMode||lastGuide==='dots'&&!guided?$('dotMode').innerHTML:guided?pictures.pencil:lastGuide==='pixel'?$('pixelMode').innerHTML:numberIcon
+ toggle.title=dotMode?'점 잇기 다시 시작':!guided&&lastGuide==='dots'?'점 잇기':guided?'자유 색칠':lastGuide==='pixel'?'픽셀 색칠':'번호 색칠'
  toggle.setAttribute('aria-label',toggle.title)
  if(state)route()
 }
+$('dotMode').onclick=()=>setPlayMode('dots')
 $('freeMode').onclick=()=>setPlayMode(false)
 $('pixelMode').onclick=()=>setPlayMode('pixel')
 $('numberMode').onclick=()=>setPlayMode(true)
-$('switchMode').onclick=()=>setPlayMode(guided?false:lastGuide)
+$('switchMode').onclick=()=>{
+ if(!dotMode)return setPlayMode(guided?false:lastGuide)
+ if(connecting())return setPlayMode(false)
+ state.connected=false
+ state.dots.count=0
+ state.dots.redo=[]
+ route()
+}
 setPlayMode(false)
 
 // Rasterize a hidden ID map. A shape's bounding-box center may be in a hole,
@@ -3684,6 +3724,142 @@ function paintNumber(ev){
  feedback.start(ev,state.selected?'bucket':'stars')
 }
 </script>
+<script>// Trace the outside of the largest silhouette, including overlapping SVG shapes.
+// At half resolution, each opaque pixel contributes only its exposed edges.
+async function dotOutline(drawing){
+ const img=new Image()
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="350" height="275" viewBox="0 0 700 550">'+outlined(drawing.artwork,5.5)+'</svg>'
+ img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
+ await img.decode()
+ const canvas=document.createElement('canvas')
+ canvas.width=350
+ canvas.height=275
+ const ctx=canvas.getContext('2d')
+ ctx.drawImage(img,0,0)
+ const data=ctx.getImageData(0,0,350,275).data
+ const solid=(x,y)=>x>=0&&y>=0&&x<350&&y<275&&data[(y*350+x)*4+3]>100
+ const edges=new Map()
+ function add(a,b){
+  if(!edges.has(a))edges.set(a,[])
+  edges.get(a).push(b)
+ }
+ for(let y=0;y<275;y++)for(let x=0;x<350;x++){
+  if(!solid(x,y))continue
+  const a=y*351+x
+  if(!solid(x,y-1))add(a,a+1)
+  if(!solid(x+1,y))add(a+1,a+352)
+  if(!solid(x,y+1))add(a+352,a+351)
+  if(!solid(x-1,y))add(a+351,a)
+ }
+ let best=[],area=0
+ while(edges.size){
+  const start=edges.keys().next().value
+  let i=start,sum=0
+  const loop=[]
+  do{
+   const x=i%351,y=Math.floor(i/351)
+   loop.push([2*x,2*y])
+   const exits=edges.get(i),next=exits.pop()
+   if(!exits.length)edges.delete(i)
+   sum+=x*Math.floor(next/351)-y*(next%351)
+   i=next
+  }while(i!==start)
+  if(sum>area){best=loop;area=sum}
+ }
+ // Start near the upper left. Keep even distant parts of a folded outline apart.
+ const start=best.reduce((k,[x,y],i)=>x+y<best[k][0]+best[k][1]?i:k,0)
+ const path=best.slice(start).concat(best.slice(0,start))
+ const points=[]
+ const step=Math.ceil(path.length/16)
+ for(let i=0;i<path.length;i++){
+  const [x,y]=path[i]
+  if(x<30||x>670||y<30||y>520||points.some(p=>Math.hypot(p.x-x,p.y-y)<64))continue
+  points.push({x,y,i})
+  i+=step-1
+ }
+ // Smooth the raster staircase while retaining the real contour between dots.
+ const segments=points.map((p,j)=>{
+  const end=points[j+1]?.i??path.length+points[0].i
+  let d='M'+[p.x,p.y]
+  for(let k=p.i+3;k<end-2;k+=4){
+   const [x,y]=path[k%path.length],[u,v]=path[(k+2)%path.length]
+   d+='Q'+[x,y,(x+u)/2,(y+v)/2]
+  }
+  return d+'L'+path[end%path.length]
+ })
+ return {points,segments,count:0,redo:[]}
+}
+
+function connecting(){return dotMode&&state&&!state.connected}
+
+async function openDots(drawing){
+ const owner=state
+ $('numbers').replaceChildren()
+ $('sample').innerHTML='<svg viewBox="0 0 700 550">'+outlined(drawing.preview,7)+'</svg>'
+ $('sample').style.background=drawing.background
+ $('save').disabled=true
+ $('progress').value=0
+ $('score').textContent=''
+ $('nextDot').textContent='…'
+ owner.dots??=await dotOutline(drawing)
+ if(state===owner&&connecting())drawDots()
+}
+
+function drawDots(animate=false){
+ const {points,segments,count}=state.dots
+ const done=count===points.length
+ const lines=done?segments.length:Math.max(0,count-1)
+ let html=''
+ for(let i=0;i<lines;i++){
+  const fresh=animate&&(i===count-2||i===points.length-1)
+  html+='<path class="'+(fresh?'drawingLine':'')+'" pathLength="1" fill="none" stroke="#372844" stroke-width="6" stroke-linecap="round" d="'+segments[i]+'"/>'
+ }
+ points.forEach(({x,y},i)=>{
+  if(i<count-1||done)return
+  const active=i===count
+  const fill=active?'#ffac27':i<count?'#80e1c1':'#ffedc5'
+  html+='<g transform="translate('+x+' '+y+')" data-dot="'+(i+1)+'">'
+  if(active)html+='<circle r="30" fill="#ffcd54" opacity=".45"/>'
+  html+='<circle r="23" fill="'+fill+'" stroke="'+(active?'#f07816':'#eabd76')+'" stroke-width="3"/><text font-size="25">'+(i+1)+'</text></g>'
+ })
+ $('numbers').innerHTML=html
+ $('progress').max=points.length
+ $('progress').value=count
+ $('score').textContent=count+' / '+points.length
+ $('nextDot').textContent=done?'✓':count+1
+ refresh()
+ if(done){
+  const owner=state
+  setTimeout(()=>{
+   if(state!==owner||!connecting()||owner.dots.count!==points.length)return
+   owner.connected=true
+   route()
+  },matchMedia('(prefers-reduced-motion: reduce)').matches?0:450)
+ }
+}
+
+function touchDot(ev){
+ const dots=state.dots
+ const target=dots?.points[dots.count]
+ if(!target)return
+ const p=artPoint(ev.clientX,ev.clientY)
+ if(Math.hypot(target.x-p.x,target.y-p.y)>32)return
+ dots.count++
+ dots.redo=[]
+ drawDots(true)
+}
+
+function stepDots(action){
+ const d=state.dots
+ if(!d)return
+ if(action==='redo')d.count=d.redo.pop()??d.count
+ else{
+  d.redo.push(d.count)
+  d.count=action==='clear'?0:Math.max(0,d.count-1)
+ }
+ drawDots()
+}
+</script>
 <script>const sessions = new Map()
 let galleryScroll = 0
 
@@ -3753,7 +3929,7 @@ function route() {
     return
   }
 
-  const key = pixelMode ? "pixel:"+drawing.id : guided ? 'numbers:'+drawing.id : drawing.id
+  const key = dotMode ? "dots:"+drawing.id : pixelMode ? "pixel:"+drawing.id : guided ? 'numbers:'+drawing.id : drawing.id
   if(pixelMode&&!sessions.has(key))sessions.set(key,{html:'',past:[],future:[]})
   if (!sessions.has(key)) {
     // One editable sheet behind the opaque shapes, also included in history and PNGs.
@@ -3763,10 +3939,17 @@ function route() {
   state = sessions.get(key)
   $('drawingName').textContent = drawing.name
   art.innerHTML = state.html
-  $('editor').classList.toggle('guided',guided)
+  $('editor').classList.toggle('guided',guided||connecting())
+  $('editor').classList.toggle('connecting',!!connecting())
+  if(dotMode){
+    $('switchMode').innerHTML=connecting()?pictures.pencil:$('dotMode').innerHTML
+    $('switchMode').title=connecting()?'자유 색칠':'점 잇기 다시 시작'
+    $('switchMode').setAttribute('aria-label',$('switchMode').title)
+  }
   $('editor').classList.toggle('pixel',pixelMode)
   moveMode(false)
-  if(pixelMode)pixelArt.open(drawing)
+  if(connecting())openDots(drawing)
+  else if(pixelMode)pixelArt.open(drawing)
   else if(guided)openGuide(drawing)
   else $('numbers').replaceChildren()
   refresh()

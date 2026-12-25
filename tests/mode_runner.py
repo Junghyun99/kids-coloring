@@ -1,11 +1,11 @@
-"""Shared offline browser runner for the two assisted coloring modes."""
+"""Shared offline browser runner for assisted coloring modes."""
 import argparse
 import shutil
 from playwright.sync_api import sync_playwright
 from drawing_catalog import ROOT, OUT, select_drawings
 
 EDITIONS = {'mobile': ('kids-coloring-mobile.html',844,390), 'pc': ('kids-coloring.html',1280,850)}
-BUTTONS = {'numbers':'#numberMode', 'pixels':'#pixelMode'}
+BUTTONS = {'dots':'#dotMode', 'numbers':'#numberMode', 'pixels':'#pixelMode'}
 
 
 def run_mode(browser, drawings, mode, check, regression=None, images=False):

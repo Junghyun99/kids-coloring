@@ -241,3 +241,25 @@ nav{margin:14px auto}
 @media (pointer:coarse) and (hover:none){
  #zoom button:not(#fitView){display:none}
 }
+
+#dotMode svg{width:70px;height:100%;max-width:100%}
+#nextDot{display:none}
+.connecting #art>*{visibility:hidden}
+.connecting #numbers text{stroke:none;fill:#523114}
+.connecting #paints,.connecting #paletteTitle,.connecting #hint{display:none}
+.connecting #nextDot{
+ display:grid;place-items:center;margin:6px auto;width:min(100%,70px);aspect-ratio:1;
+ border-radius:50%;background:#ffb635;border:3px solid #fa8d22;color:#523114;
+ font:bold 32px system-ui;box-shadow:0 4px #f6d19b
+}
+@media(prefers-reduced-motion:no-preference){
+ .drawingLine{stroke-dasharray:1;animation:joinDots .28s ease-out}
+ @keyframes joinDots{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media(max-width:560px){
+ #playModes{gap:5px}
+ #playModes button{min-width:0;width:23%;padding:2px}
+ #playModes i{width:28%;font-size:16px}
+ #playModes button span{gap:1px}
+ #freeMode svg{max-width:47%}
+}

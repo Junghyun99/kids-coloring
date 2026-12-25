@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="src/styles/common.css">
 <link rel="stylesheet" href="src/styles/editor.css">
 <link rel="stylesheet" href="src/styles/gallery.css">
+<link rel="stylesheet" href="src/styles/mobile.css" media="(pointer: coarse) and (hover: none), (max-width: 880px)">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute"><defs><pattern id="checks" width="32" height="32" patternUnits="userSpaceOnUse"><rect width="32" height="32" fill="white"/><path id="checkColor" fill="#9476ff" d="M0 0H16V16H0ZM16 16H32V32H16Z"/></pattern></defs><defs id="textures"></defs></svg><main>
@@ -16,6 +17,7 @@
 <div id="playModes" role="group" aria-label="색칠 방식">
 <button id="freeMode" aria-label="자유 색칠" title="자유 색칠"></button>
 <button id="numberMode" aria-label="번호 색칠" title="번호 색칠"></button>
+<button id="dotMode" aria-label="점 잇기" title="점 잇기"><svg viewBox="0 0 80 46" aria-hidden="true"><path d="M13 32L39 14L66 32" stroke="#533785" stroke-width="4" fill="none"/><g fill="#ffcd60" stroke="#ef8625" stroke-width="2"><circle cx="13" cy="32" r="12"/><circle cx="39" cy="14" r="12"/><circle cx="66" cy="32" r="12"/></g><g font-size="16" font-weight="900" fill="#4f2f28" text-anchor="middle"><text x="13" y="38">1</text><text x="39" y="20">2</text><text x="66" y="38">3</text></g></svg></button>
 <button id="pixelMode" aria-label="픽셀 색칠" title="픽셀 색칠"><svg aria-hidden="true" viewBox="0 0 11 9" height="38" shape-rendering="crispEdges"><path fill="#532848" d="M2 0h2v1H2zM7 0h2v1H7zM1 1h4v1H1zM6 1h4v1H6zM0 2h11v3H0zM1 5h9v1H1zM2 6h7v1H2zM3 7h5v1H3zM4 8h3v1H4z"/><path fill="#ff5579" d="M2 1h2v1H2zM7 1h2v1H7zM1 2h4v1H1zM6 2h4v1H6zM1 3h9v1H1zM2 4h7v1H2zM3 5h5v1H3zM4 6h3v1H4zM5 7h1v1H5z"/><path fill="#fff" d="M2 2h2v1H2zM2 3h1v1H2z"/></svg></button>
 </div>
 <div id="themes" role="group" aria-label="그림 주제"></div>
@@ -49,7 +51,7 @@
 <button id="redo" aria-label="다시하기" title="다시하기">다시하기</button>
 <button id="clearAll" aria-label="모두 지우기" title="모두 지우기">모두 지우기</button>
 </nav></div>
-<aside><div id="paints" role="group" aria-label="번호 색상"></div><h2 id="paletteTitle">색깔 선택</h2><div id="colors"></div><button id="localErase"></button>
+<aside><div id="nextDot" aria-live="polite"></div><div id="paints" role="group" aria-label="번호 색상"></div><h2 id="paletteTitle">색깔 선택</h2><div id="colors"></div><button id="localErase"></button>
 <p id="hint" hidden>처음 누른 칸 안에서만 지워져요.</p></aside></section></div></main><div id="tip" hidden></div>
 
 <script src="src/core/shared.js"></script>
@@ -118,6 +120,7 @@
 <script src="assets/dino-56.js"></script>
 <script src="src/ui/pixels.js"></script>
 <script src="src/ui/guide.js"></script>
+<script src="src/ui/dots.js"></script>
 <script src="src/ui/gallery.js"></script>
 </body>
 </html>

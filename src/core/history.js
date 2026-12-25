@@ -1,4 +1,10 @@
 function refresh(){
+ if(connecting()){
+  $('undo').disabled=$('clearAll').disabled=!state.dots?.count
+  $('redo').disabled=!state.dots?.redo.length
+  return
+ }
+ $('clearAll').disabled=false
  $('undo').disabled=!state.past.length
  $('redo').disabled=!state.future.length
 }
@@ -17,8 +23,8 @@ function change(from,to){
  refresh()
  if(guided)showNumbers()
 }
-$('undo').onclick=()=>change(state.past,state.future)
-$('redo').onclick=()=>change(state.future,state.past)
+$('undo').onclick=()=>connecting()?stepDots('undo'):change(state.past,state.future)
+$('redo').onclick=()=>connecting()?stepDots('redo'):change(state.future,state.past)
 function remember(){
  if(state.past.length>=60)state.past.shift()
  state.past.push(snapshot())
@@ -26,6 +32,7 @@ function remember(){
  refresh()
 }
 $('clearAll').onclick=()=>{
+ if(connecting())return stepDots('clear')
  if(pixelMode){
   if(!state.marks?.some(Boolean))return
   remember()

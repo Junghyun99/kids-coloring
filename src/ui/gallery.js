@@ -67,7 +67,7 @@ function route() {
     return
   }
 
-  const key = pixelMode ? "pixel:"+drawing.id : guided ? 'numbers:'+drawing.id : drawing.id
+  const key = dotMode ? "dots:"+drawing.id : pixelMode ? "pixel:"+drawing.id : guided ? 'numbers:'+drawing.id : drawing.id
   if(pixelMode&&!sessions.has(key))sessions.set(key,{html:'',past:[],future:[]})
   if (!sessions.has(key)) {
     // One editable sheet behind the opaque shapes, also included in history and PNGs.
@@ -77,10 +77,17 @@ function route() {
   state = sessions.get(key)
   $('drawingName').textContent = drawing.name
   art.innerHTML = state.html
-  $('editor').classList.toggle('guided',guided)
+  $('editor').classList.toggle('guided',guided||connecting())
+  $('editor').classList.toggle('connecting',!!connecting())
+  if(dotMode){
+    $('switchMode').innerHTML=connecting()?pictures.pencil:$('dotMode').innerHTML
+    $('switchMode').title=connecting()?'자유 색칠':'점 잇기 다시 시작'
+    $('switchMode').setAttribute('aria-label',$('switchMode').title)
+  }
   $('editor').classList.toggle('pixel',pixelMode)
   moveMode(false)
-  if(pixelMode)pixelArt.open(drawing)
+  if(connecting())openDots(drawing)
+  else if(pixelMode)pixelArt.open(drawing)
   else if(guided)openGuide(drawing)
   else $('numbers').replaceChildren()
   refresh()

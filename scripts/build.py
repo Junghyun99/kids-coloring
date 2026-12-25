@@ -24,7 +24,8 @@ source = (root / 'index.html').read_text(encoding='utf-8')
 updated = register(source)
 if updated != source:
     (root/'index.html').write_text(updated,encoding='utf-8')
-source = updated
+# Only the hosted page chooses its layout via a media query.
+source = re.sub(r'<link rel="stylesheet" href="src/styles/mobile\.css" media="[^"]+">\n', '', updated)
 assets = r'<link rel="stylesheet" href="([^"]+)">|<script src="([^"]+)"></script>'
 bundle = re.sub(assets, inline, source)
 (dist / 'kids-coloring.html').write_text(bundle, encoding='utf-8')
