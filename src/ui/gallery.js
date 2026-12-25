@@ -50,7 +50,8 @@ for (const category of ['전체', ...categories]) {
 }
 
 function route() {
-  setView(0,null)
+  resetTouches()
+  setView(1,null)
   pixelArt.end()
   $('save').disabled=false
   if (state&&!state.marks) state.html = art.innerHTML

@@ -28,7 +28,7 @@ art.onpointermove=ev=>{
   centerY+=(drag.y-ev.clientY)/scale
   drag.x=ev.clientX
   drag.y=ev.clientY
-  setView(level)
+  setView(zoomScale)
   return
  }
  if(pixelMode)return pixelArt.move(ev)
@@ -50,7 +50,7 @@ art.onlostpointercapture=ev=>{
  if(ev.pointerId===activeId){stroke?.stop?.();stroke=null;activeId=null;tip.hidden=true}
 }
 art.onclick=ev=>{
- if(moving||pixelMode)return
+ if(moving||pixelMode||ignoreTap)return
  if(guided)return paintNumber(ev)
  if(mode==='sticker'&&placeSticker(ev))feedback.start(ev)
  if(mode==='bucket'&&fillRegion(ev.target))feedback.start(ev)

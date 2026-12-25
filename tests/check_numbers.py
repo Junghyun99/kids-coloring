@@ -34,9 +34,9 @@ def regression(page):
     assert page.evaluate('art.innerHTML')==free
     page.tap('#switchMode')
     assert page.locator('#paints button').first.is_visible()
-    page.tap('#larger')
+    page.evaluate("$('larger').click()")
     assert page.evaluate("art.getAttribute('viewBox')===$('numbers').getAttribute('viewBox')")
-    page.tap('#smaller')
+    page.evaluate("$('smaller').click()")
 
 
 def check(page, app_id, capture):

@@ -155,7 +155,7 @@ const pixelArt=(()=>{
   state.quarter=q
   if(changed||viewQuarter!==(q<0?null:q)){
    moveMode(false)
-   setView(q<0?0:2,q<0?null:q)
+   setView(q<0?1:2,q<0?null:q)
   }
   const sample=$('sample')
   sample.classList.toggle('focused',q>=0)

@@ -12,14 +12,14 @@ def regression(page):
           return [p.x,p.y]
         }""",i)
     assert page.evaluate("state.quarter===0 && art.getAttribute('viewBox')==='0 0 350 275'")
-    page.tap('#larger')
-    page.tap('#pan')
+    page.evaluate("$('larger').click()")
+    page.evaluate("$('pan').click()")
     page.mouse.move(*point(10*56+12))
     page.mouse.down()
     page.mouse.move(*point(0))
     page.mouse.up()
     assert page.evaluate('centerX+350/3<=350.001 && centerY+275/3<=275.001')
-    page.tap('#smaller')
+    page.evaluate("$('smaller').click()")
     wrong,correct=page.evaluate("""()=>[false,true].map(match=>
       state.board.tiles.findIndex((v,i)=>i<1232&&i%56<28&&v>=0&&(v===state.selected)===match))""")
     page.touchscreen.tap(*point(wrong))
@@ -73,7 +73,7 @@ def check(page, app_id, capture):
         passed=page.evaluate("""q=>{
           const {side}=state.board
           const section=i=>Number(i%56>=28)+2*Number(i>=1232)
-          if(state.quarter!==q||level!==2)return false
+          if(state.quarter!==q||zoomScale!==2)return false
           const x0=q%2*28,y0=Math.floor(q/2)*22
           if(art.getAttribute('viewBox')!==[x0*side,y0*side,350,275].join(' '))return false
           const matrix=art.getScreenCTM()
@@ -103,7 +103,7 @@ def check(page, app_id, capture):
         if not passed:
             raise AssertionError(f'{q+1}구역 확대, 경계, 전환 또는 되돌리기 오류')
     complete=page.evaluate("""()=>{
-      return level===0 && state.quarter===-1 &&
+      return zoomScale===1 && state.quarter===-1 &&
         state.marks.filter(Boolean).length===state.board.total && !$('numbers').childElementCount &&
         $('score').textContent==='🏆' && art.innerHTML===$('sample').firstElementChild.innerHTML
     }""")

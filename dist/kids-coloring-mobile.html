@@ -20,7 +20,7 @@ section{display:grid;grid-template-columns:minmax(0,1fr) 182px;gap:24px;align-it
 aside,article{background:white;border:2px solid #eee2cf;border-radius:28px;box-shadow:0 6px #efdfc6;padding:18px;text-align:center}
 h2{margin:0 0 16px;font-size:21px;letter-spacing:-1px}
 article{position:relative;padding:10px;display:grid;place-items:center;}
-#art{width:100%;height:100%;position:absolute;cursor:crosshair;touch-action:manipulation}
+#art{width:100%;height:100%;position:absolute;cursor:crosshair;touch-action:none}
 #colors{display:grid;grid-template-columns:1fr 1fr;gap:14px;justify-items:center}
 #colors button{width:clamp(43px,6.2vh,56px);aspect-ratio:1;padding:0;border:0;border-radius:50%;box-shadow:inset 0 -4px #0001;color:white;font-size:26px}
 #colors button[aria-pressed=true]{outline:3px solid var(--color);outline-offset:3px}
@@ -253,6 +253,11 @@ nav{margin:14px auto}
  border-radius:5px
 }
 .pixel #paints button[hidden]{display:none}
+
+#fitView svg{display:block;margin:auto}
+@media (pointer:coarse) and (hover:none){
+ #zoom button:not(#fitView){display:none}
+}
 </style>
 <style>/* Drawing library */
 #home {padding:clamp(28px,8vh,96px) 0}
@@ -420,6 +425,10 @@ button, #art { -webkit-user-select:none; user-select:none; -webkit-touch-callout
  .pixel #paints:has(button:nth-child(11)){gap:1.7dvh 7px}
  .pixel #paints:has(button:nth-child(11)) button{height:min(9.1dvh,44px)}
 }
+
+#zoom button:not(#fitView){display:none}
+#zoom{justify-content:center}
+#zoom #fitView{flex:none;width:44px}
 </style>
 </head>
 <body>
@@ -442,6 +451,7 @@ button, #art { -webkit-user-select:none; user-select:none; -webkit-touch-callout
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg>
 </button>
 <button id="larger" aria-label="확대" title="확대">+</button>
+<button id="fitView" aria-label="기본 크기로" title="기본 크기로"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/><rect x="7" y="8" width="10" height="8" rx="2"/></svg></button>
 </div><div id="actions"><button id="switchMode"></button><button id="save">저장하기</button></div>
 </header>
 <section>
@@ -2414,38 +2424,62 @@ function createRegion(shape){
 <script>const tip=$('tip')
 // Change only the viewport. All marks remain in the original 700 × 550 coordinates.
 const scales = [1, 1.5, 2, 3, 4, 6]
-let level = 0, centerX = 350, centerY = 275, moving = false, drag = null
+let zoomScale = 1, centerX = 350, centerY = 275, moving = false, drag = null
 function moveMode(on) {
- moving = on && level > 0
+ moving = on && zoomScale > minimumZoom()
  drag = null
  tip.hidden = true
  $('pan').setAttribute('aria-pressed', moving)
  const drawing=brush()&&!$('editor').classList.contains('guided')
- art.style.touchAction = moving || drawing || $('editor').classList.contains('pixel') ? 'none' : 'manipulation'
  art.style.cursor = moving ? 'grab' : drawing ? 'none' : 'crosshair'
 }
 // Each unfinished pixel quadrant occupies exactly one 2× viewport.
 let viewQuarter=null
+function minimumZoom(){return viewQuarter===null?1:2}
+function maximumZoom(){return $('editor').classList.contains('pixel')?6:3}
+function clampZoom(value){return Math.max(minimumZoom(),Math.min(value,maximumZoom()))}
+
 function setView(next,quarter=viewQuarter) {
  viewQuarter=quarter
  const limited=quarter!==null
- const minLevel=limited?2:0
- const maxLevel=$('editor').classList.contains('pixel')?scales.length-1:3
- level=Math.max(minLevel,Math.min(next,maxLevel))
- const w=700/scales[level],h=550/scales[level]
+ zoomScale=clampZoom(next)
+ const w=700/zoomScale,h=550/zoomScale
  const left=limited?quarter%2*350:0
  const top=limited?Math.floor(quarter/2)*275:0
  centerX=Math.max(left+w/2,Math.min(left+(limited?350:700)-w/2,centerX))
  centerY=Math.max(top+h/2,Math.min(top+(limited?275:550)-h/2,centerY))
  art.setAttribute('viewBox', [centerX-w/2, centerY-h/2, w, h].join(' '))
  $('numbers').setAttribute('viewBox',art.getAttribute('viewBox'))
- $('smaller').disabled = $('pan').disabled = level===minLevel
- $('larger').disabled = level === maxLevel
- if(level===minLevel) moveMode(false)
+ const fitted=zoomScale===minimumZoom()
+ $('fitView').disabled=$('smaller').disabled=$('pan').disabled=fitted
+ $('larger').disabled=zoomScale===maximumZoom()
+ if(fitted)moveMode(false)
 }
-$('larger').onclick=()=>setView(level+1)
-$('smaller').onclick=()=>setView(level-1)
+function fitView(){setView(minimumZoom())}
+$('fitView').onclick=fitView
+$('larger').onclick=()=>setView(scales.find(s=>s>zoomScale)??maximumZoom())
+$('smaller').onclick=()=>setView([...scales].reverse().find(s=>s<zoomScale)??minimumZoom())
 $('pan').onclick=()=>moveMode(!moving)
+
+// Keep the original point under the midpoint even when both fingers move.
+function focusAt(anchor,x,y,scale){
+ const matrix=art.getScreenCTM()
+ const screen=new DOMPoint(centerX,centerY).matrixTransform(matrix)
+ const next=clampZoom(scale)
+ const ratio=matrix.a*next/zoomScale
+ centerX=anchor.x-(x-screen.x)/ratio
+ centerY=anchor.y-(y-screen.y)/ratio
+ setView(next)
+}
+function artPoint(x,y){
+ return new DOMPoint(x,y).matrixTransform(art.getScreenCTM().inverse())
+}
+art.addEventListener('wheel',ev=>{
+ ev.preventDefault()
+ if(activeId!=null||drag||touches.size)return
+ const delta=ev.deltaY*(ev.deltaMode===1?16:ev.deltaMode===2?550:1)
+ focusAt(artPoint(ev.clientX,ev.clientY),ev.clientX,ev.clientY,zoomScale*Math.exp(-delta*.002))
+},{passive:false})
 </script>
 <script>const decals=[
  ['하트','#ff4778','M0 24C-56-14-12-37 0-14C12-37 56-14 0 24Z'],
@@ -2980,6 +3014,90 @@ const feedback = (() => {
  return {start,move}
 })()
 </script>
+<script>// A second finger turns the entire contact sequence into navigation.
+const touches=new Map()
+let pinch=null, pendingTouch=null, ignoreTap=false, lastPair=null
+
+function resetTouches(){
+ touches.clear()
+ pinch=pendingTouch=lastPair=null
+ ignoreTap=false
+}
+function cancelTouchPaint(){
+ pixelArt.end()
+ stroke?.stop?.()
+ stroke=null
+ activeId=null
+ moveMode(false)
+ const saved=pendingTouch
+ pendingTouch=null
+ // remember() replaces future and keeps the pre-stroke image on the undo stack.
+ if(!saved||saved.owner!==state||state.future===saved.future)return
+ const before=state.past.at(-1)
+ state.past=saved.past
+ state.future=saved.future
+ if(pixelMode){
+  state.marks=before
+  state.selected=saved.selected
+  pixelArt.draw()
+ }else art.innerHTML=before
+ centerX=saved.x
+ centerY=saved.y
+ setView(saved.scale,saved.quarter)
+ refresh()
+}
+function pairPosition(){
+ const [a,b]=touches.values()
+ return {x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,
+  distance:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))}
+}
+art.addEventListener('pointerdown',ev=>{
+ if(ev.pointerType!=='touch'){
+  ignoreTap=false
+  return
+ }
+ touches.set(ev.pointerId,ev)
+ if(touches.size===1&&!ignoreTap){
+  pendingTouch={owner:state,past:state.past.slice(),future:state.future,selected:state.selected,
+   x:centerX,y:centerY,scale:zoomScale,quarter:viewQuarter}
+  return
+ }
+ ev.stopImmediatePropagation()
+ if(!ignoreTap)cancelTouchPaint()
+ ignoreTap=true
+ for(const id of touches.keys())art.setPointerCapture(id)
+ if(touches.size!==2){pinch=null;lastPair=null;return}
+ const pair=pairPosition()
+ pinch={...pair,anchor:artPoint(pair.x,pair.y),scale:zoomScale,time:ev.timeStamp,tap:true}
+},true)
+art.addEventListener('pointermove',ev=>{
+ if(!touches.has(ev.pointerId))return
+ touches.set(ev.pointerId,ev)
+ if(!ignoreTap)return
+ ev.stopImmediatePropagation()
+ if(!pinch||touches.size!==2)return
+ const p=pairPosition()
+ if(pinch.tap&&Math.hypot(p.x-pinch.x,p.y-pinch.y)<4&&Math.abs(p.distance-pinch.distance)<5)return
+ pinch.tap=false
+ lastPair=null
+ focusAt(pinch.anchor,p.x,p.y,pinch.scale*p.distance/pinch.distance)
+},true)
+function releaseTouch(ev){
+ if(!touches.delete(ev.pointerId))return
+ if(pinch?.tap&&ev.type==='pointerup'&&ev.timeStamp-pinch.time<300){
+  if(lastPair&&ev.timeStamp-lastPair.time<450&&Math.hypot(lastPair.x-pinch.x,lastPair.y-pinch.y)<65){
+   fitView()
+   lastPair=null
+  }else lastPair={x:pinch.x,y:pinch.y,time:ev.timeStamp}
+ }
+ pinch=null
+ if(!touches.size)pendingTouch=null
+}
+// Keep ignoring the synthetic click after pointerup until the next contact.
+window.addEventListener('pointerdown',()=>{if(!touches.size)ignoreTap=false},true)
+window.addEventListener('pointerup',releaseTouch,true)
+window.addEventListener('pointercancel',releaseTouch,true)
+</script>
 <script>function point(ev){
  const matrix=art.getScreenCTM()
  const {x,y}=new DOMPoint(ev.clientX,ev.clientY).matrixTransform(matrix.inverse())
@@ -3010,7 +3128,7 @@ art.onpointermove=ev=>{
   centerY+=(drag.y-ev.clientY)/scale
   drag.x=ev.clientX
   drag.y=ev.clientY
-  setView(level)
+  setView(zoomScale)
   return
  }
  if(pixelMode)return pixelArt.move(ev)
@@ -3032,7 +3150,7 @@ art.onlostpointercapture=ev=>{
  if(ev.pointerId===activeId){stroke?.stop?.();stroke=null;activeId=null;tip.hidden=true}
 }
 art.onclick=ev=>{
- if(moving||pixelMode)return
+ if(moving||pixelMode||ignoreTap)return
  if(guided)return paintNumber(ev)
  if(mode==='sticker'&&placeSticker(ev))feedback.start(ev)
  if(mode==='bucket'&&fillRegion(ev.target))feedback.start(ev)
@@ -3270,7 +3388,7 @@ const pixelArt=(()=>{
   state.quarter=q
   if(changed||viewQuarter!==(q<0?null:q)){
    moveMode(false)
-   setView(q<0?0:2,q<0?null:q)
+   setView(q<0?1:2,q<0?null:q)
   }
   const sample=$('sample')
   sample.classList.toggle('focused',q>=0)
@@ -3618,7 +3736,8 @@ for (const category of ['전체', ...categories]) {
 }
 
 function route() {
-  setView(0,null)
+  resetTouches()
+  setView(1,null)
   pixelArt.end()
   $('save').disabled=false
   if (state&&!state.marks) state.html = art.innerHTML
