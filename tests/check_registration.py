@@ -11,6 +11,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for folder in ('src','scripts','assets'):
         shutil.copytree(root/folder, work/folder)
     shutil.copy(root/'index.html',work)
+    shutil.copy(root/'manifest.webmanifest',work)
     (work/'sources').mkdir()
     shutil.copy(root/'sources/puppy.png', work/'sources/sample.png')
     config = json.loads((root/'sources/puppy.json').read_text())

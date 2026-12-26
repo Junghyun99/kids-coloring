@@ -1,0 +1,15 @@
+#home{position:relative}
+#installApp[hidden]{display:none}
+#installApp,#installHelp button{color:white;background:#7050cf;border:none;box-shadow:0 4px #4f359f;font-size:15px}
+#installApp{position:absolute;right:0;top:22px;gap:6px;padding:10px 14px}
+#installHelp{width:min(90%,360px);text-align:center;border:0;border-radius:26px;padding:26px;color:#433447;background:#fffaf1}
+#installHelp::backdrop{background:#30204c77}
+#installHelp img{border-radius:16px}
+#home #installTitle{margin:12px 0;font-size:22px}
+#installSteps,#offlineStatus{line-height:1.6;word-break:keep-all;font-size:16px}
+#offlineStatus{color:#6546b8;font-size:14px}
+#installHelp button{width:100%}
+@media(max-width:700px){
+ #installApp{position:static;margin:0 0 12px auto;padding:7px 12px;font-size:14px}
+ #installApp svg{width:19px;height:19px}
+}
