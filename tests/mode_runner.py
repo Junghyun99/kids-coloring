@@ -1,5 +1,6 @@
 """Shared offline browser runner for assisted coloring modes."""
 import argparse
+import traceback
 import shutil
 from playwright.sync_api import sync_playwright
 from drawing_catalog import ROOT, OUT, select_drawings
@@ -43,6 +44,7 @@ def run_mode(browser, drawings, mode, check, regression=None, images=False):
                 if item['errors']:
                     print(mode,device,key,item['errors'],flush=True)
         except Exception as exc:
+            traceback.print_exc()
             for key in drawings:
                 results.setdefault(key,{}).setdefault(device,{
                     'images':[], 'errors':[f'{type(exc).__name__} {exc}']})

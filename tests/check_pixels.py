@@ -43,7 +43,7 @@ def regression(page):
     assert page.evaluate('state.marks.filter(Boolean).length')==count
     page.tap('#clearAll')
     page.tap('#confirmClear')
-    assert page.evaluate('!state.marks.some(Boolean)')
+    page.wait_for_function('!state.marks.some(Boolean)')
     with page.expect_download() as dl:
         page.tap('#save')
     with Image.open(dl.value.path()) as img:

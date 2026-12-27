@@ -30,7 +30,7 @@ def regression(page):
     assert page.evaluate("$('progress').value===1")
     page.tap('#clearAll')
     page.tap('#confirmClear')
-    assert page.evaluate("$('progress').value===0")
+    page.wait_for_function("$('progress').value===0")
     page.tap('#switchMode')
     assert page.evaluate('art.innerHTML')==free
     page.tap('#switchMode')

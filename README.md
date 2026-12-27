@@ -150,3 +150,9 @@ Sound로 만든 효과음을 도구 ID와 같은 이름으로 `assets/sounds/`�
 첫 방문에는 인터넷 연결이 필요합니다. 서비스 워커가 도안과 효과음까지 저장한 후에는 오프라인으로 사용할 수 있습니다. 기기에서 사이트 데이터를 지우면 다시 다운로드해야 합니다. 사이트 데이터를 지우면 작업 기록도 삭제됩니다.
 
 웹 파일을 수정한 뒤에는 `python3 scripts/build.py`로 오프라인 파일 목록과 버전이 포함된 `sw.js`를 갱신합니다. 동작은 `src/worker.js`에서 수정합니다. 업데이트는 인터넷에 연결하고 이전 창을 모두 닫은 뒤 다시 열면 적용됩니다. `python3 tests/check_pwa.py`로 로컬에서 설치 조건과 오프라인 동작을 검사합니다.
+
+## GitHub Pages 자동 배포
+
+`main`을 대상으로 한 PR은 검사만 실행합니다. `main`에 병합하거나 직접 푸시하면 [Actions](https://github.com/Junghyun99/kids-coloring/actions/workflows/pages.yml)에서 빌드와 회귀 검사를 실행합니다. 통과한 최신 커밋만 `gh-pages`에 반영하고 Pages 빌드와 공개 서비스 워커를 확인합니다. 실패한 실행은 로그를 확인한 뒤 수정하거나 다시 실행합니다. 배포 검사를 건너뛰지 않도록 `gh-pages`에는 직접 푸시하지 마세요.
+
+로컬에서는 `python3 scripts/build.py`로 생성 파일을 갱신해 함께 커밋한 뒤 `bash scripts/verify.sh`로 같은 검사를 실행합니다.
