@@ -20,7 +20,9 @@
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute"><defs><pattern id="checks" width="32" height="32" patternUnits="userSpaceOnUse"><rect width="32" height="32" fill="white"/><path id="checkColor" fill="#9476ff" d="M0 0H16V16H0ZM16 16H32V32H16Z"/></pattern></defs><defs id="textures"></defs></svg><main>
-<div id="home">
+<div role="alert" id="storageWarning" hidden>저장 공간을 확인해 주세요. 지금 작업은 다시 열리지 않을 수 있어요.</div>
+<dialog id="clearDialog" aria-labelledby="clearQuestion"><h2 id="clearQuestion">모두 지울까요?</h2><form method="dialog"><button aria-label="취소" autofocus>✕</button><button id="confirmClear" aria-label="모두 지우기" value="clear">✓</button></form></dialog>
+<div id="home" inert>
 <!-- pwa -->
 <button hidden id="installApp" aria-label="앱 다운로드" title="앱 다운로드">
 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
@@ -139,6 +141,7 @@
 <script src="src/core/export.js"></script>
 <script src="assets/dino-56.js"></script>
 <script src="src/ui/pixels.js"></script>
+<script src="src/core/progress.js"></script>
 <script src="src/ui/guide.js"></script>
 <script src="src/ui/dots.js"></script>
 <script src="src/ui/gallery.js"></script>

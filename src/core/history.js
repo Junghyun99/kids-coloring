@@ -13,6 +13,7 @@ function snapshot(){
 }
 function change(from,to){
  if(!from.length)return
+ progressStore.changed()
  to.push(snapshot())
  if(pixelMode){
   state.marks=from.pop()
@@ -26,12 +27,18 @@ function change(from,to){
 $('undo').onclick=()=>connecting()?stepDots('undo'):change(state.past,state.future)
 $('redo').onclick=()=>connecting()?stepDots('redo'):change(state.future,state.past)
 function remember(){
+ progressStore.changed()
  if(state.past.length>=60)state.past.shift()
  state.past.push(snapshot())
  state.future=[]
  refresh()
 }
 $('clearAll').onclick=()=>{
+ $('clearDialog').returnValue=''
+ $('clearDialog').showModal()
+}
+$('clearDialog').onclose=()=>{
+ if($('clearDialog').returnValue!=='clear'||!state)return
  if(connecting())return stepDots('clear')
  if(pixelMode){
   if(!state.marks?.some(Boolean))return

@@ -9,6 +9,7 @@ function outlined(content, width) {
 function renderPreview(svg) {
   const drawing = drawings.get(svg.dataset.id)
   svg.dataset.ready='true'
+  if(progressStore.preview(svg,drawing))return
   if(pixelMode)return pixelArt.preview(svg,drawing)
   svg.innerHTML = outlined(drawing.preview, 8)
 }
@@ -50,6 +51,7 @@ for (const category of ['전체', ...categories]) {
 }
 
 function route() {
+  progressStore.flush()
   resetTouches()
   setView(1,null)
   pixelArt.end()
@@ -61,22 +63,23 @@ function route() {
   $('editor').hidden = !drawing
   document.title = drawing ? drawing.name + ' · 알록달록 색칠놀이' : '알록달록 색칠놀이'
   if (!drawing) {
+    if(state)progressStore.refreshCards(state.key)
     state = null
     art.replaceChildren()
     window.scrollTo(0, galleryScroll)
     return
   }
 
-  const key = dotMode ? "dots:"+drawing.id : pixelMode ? "pixel:"+drawing.id : guided ? 'numbers:'+drawing.id : drawing.id
+  const key = progressStore.keyFor(drawing.id)
   if(pixelMode&&!sessions.has(key))sessions.set(key,{html:'',past:[],future:[]})
   if (!sessions.has(key)) {
-    // One editable sheet behind the opaque shapes, also included in history and PNGs.
-    const paper = '<rect class="paper" width="700" height="550" fill="white"/>'
-    sessions.set(key, {html: paper + outlined(drawing.artwork, 5.5), past: [], future: []})
+    sessions.set(key, {html: progressStore.blank(drawing), past: [], future: []})
   }
   state = sessions.get(key)
+  progressStore.restore(key,state)
   $('drawingName').textContent = drawing.name
   art.innerHTML = state.html
+  if(!guided)progressStore.restorePage()
   $('editor').classList.toggle('guided',guided||connecting())
   $('editor').classList.toggle('connecting',!!connecting())
   if(dotMode){
@@ -95,5 +98,4 @@ function route() {
 }
 
 $('back').onclick = () => { location.hash = '' }
-window.addEventListener('hashchange', route)
-route()
+progressStore.init()

@@ -17,7 +17,7 @@ self.addEventListener('activate',event=>{
 self.addEventListener('fetch',event=>{
  const req=event.request
  if(req.method!=='GET'||!req.url.startsWith(self.registration.scope))return
- const path=req.url.slice(self.registration.scope.length).split('?')[0]||'index.html'
+ const path=req.url.slice(self.registration.scope.length).split(/[?#]/)[0]||'index.html'
  if(!files.includes(path))return
  event.respondWith(caches.open(cacheName).then(async cache=>
   await cache.match(new URL(path,self.registration.scope))||fetch(req)

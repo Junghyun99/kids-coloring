@@ -75,7 +75,11 @@ async function openDots(drawing){
  $('progress').value=0
  $('score').textContent=''
  $('nextDot').textContent='…'
- owner.dots??=await dotOutline(drawing)
+ if(!owner.dots){
+  owner.dots=await dotOutline(drawing)
+  owner.dots.count=Math.min(owner.dotCount||0,owner.dots.points.length)
+  owner.dots.redo=owner.dotRedo||[]
+ }
  if(state===owner&&connecting())drawDots()
 }
 
@@ -101,12 +105,14 @@ function drawDots(animate=false){
  $('progress').value=count
  $('score').textContent=count+' / '+points.length
  $('nextDot').textContent=done?'✓':count+1
+ progressStore.changed()
  refresh()
  if(done){
   const owner=state
   setTimeout(()=>{
    if(state!==owner||!connecting()||owner.dots.count!==points.length)return
    owner.connected=true
+   progressStore.changed()
    route()
   },matchMedia('(prefers-reduced-motion: reduce)').matches?0:450)
  }

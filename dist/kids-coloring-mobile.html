@@ -314,6 +314,20 @@ nav{margin:14px auto}
 #themes button{padding:5px;border-radius:20px;width:clamp(48px,16vw,74px)}
 #themes svg{width:100%;height:clamp(34px,10vw,46px)}
 #gallery svg{aspect-ratio:1.22}
+#gallery button[data-work]{position:relative}
+#gallery button[data-work]::after{
+ content:'✏️';position:absolute;top:7px;right:7px;
+ display:grid;place-items:center;width:clamp(28px,6vw,42px);aspect-ratio:1;
+ background:white;border:2px solid #bb9aff;border-radius:50%;
+ font-size:clamp(16px,3.6vw,25px);box-shadow:0 3px 5px #492e5930
+}
+#gallery button[data-work=done]::after{content:'⭐';background:#fff6c9;border-color:#ffbc3a}
+#storageWarning{background:#fff2c4;color:#6b3820;padding:10px;text-align:center}
+#clearDialog{border:0;border-radius:28px;color:#483559;padding:28px;background:#fffbef}
+#clearDialog::backdrop{background:#31234566}
+#clearDialog form{display:flex;justify-content:center;gap:20px}
+#clearDialog button{color:#734ddd;font-size:28px;width:62px}
+#clearDialog #confirmClear{background:#f25263;color:white;border-color:#f25263}
 </style>
 <meta name="theme-color" content="#fff8e8">
 <style>/* Touch layout for the standalone mobile edition. */
@@ -455,7 +469,9 @@ button, #art { -webkit-user-select:none; user-select:none; -webkit-touch-callout
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute"><defs><pattern id="checks" width="32" height="32" patternUnits="userSpaceOnUse"><rect width="32" height="32" fill="white"/><path id="checkColor" fill="#9476ff" d="M0 0H16V16H0ZM16 16H32V32H16Z"/></pattern></defs><defs id="textures"></defs></svg><main>
-<div id="home">
+<div role="alert" id="storageWarning" hidden>저장 공간을 확인해 주세요. 지금 작업은 다시 열리지 않을 수 있어요.</div>
+<dialog id="clearDialog" aria-labelledby="clearQuestion"><h2 id="clearQuestion">모두 지울까요?</h2><form method="dialog"><button aria-label="취소" autofocus>✕</button><button id="confirmClear" aria-label="모두 지우기" value="clear">✓</button></form></dialog>
+<div id="home" inert>
 <h1><svg width="60" height="48" viewBox="0 0 60 48"><g fill="none" stroke-width="8" stroke-linecap="round"><path d="M5 37a25 28 0 0150 0" stroke="#ff7168"/><path d="M13 37a17 20 0 0134 0" stroke="#ffcb43"/><path d="M21 37a9 12 0 0118 0" stroke="#4ccabb"/></g></svg><span style="color:#ff7268">알<b style="color:#ffae28">록</b><b style="color:#36ba93">달</b><b style="color:#6487ef">록</b></span> 색칠놀이</h1>
 <div id="playModes" role="group" aria-label="색칠 방식">
 <button id="freeMode" aria-label="자유 색칠" title="자유 색칠"></button>
@@ -2394,6 +2410,7 @@ function snapshot(){
 }
 function change(from,to){
  if(!from.length)return
+ progressStore.changed()
  to.push(snapshot())
  if(pixelMode){
   state.marks=from.pop()
@@ -2407,12 +2424,18 @@ function change(from,to){
 $('undo').onclick=()=>connecting()?stepDots('undo'):change(state.past,state.future)
 $('redo').onclick=()=>connecting()?stepDots('redo'):change(state.future,state.past)
 function remember(){
+ progressStore.changed()
  if(state.past.length>=60)state.past.shift()
  state.past.push(snapshot())
  state.future=[]
  refresh()
 }
 $('clearAll').onclick=()=>{
+ $('clearDialog').returnValue=''
+ $('clearDialog').showModal()
+}
+$('clearDialog').onclose=()=>{
+ if($('clearDialog').returnValue!=='clear'||!state)return
  if(connecting())return stepDots('clear')
  if(pixelMode){
   if(!state.marks?.some(Boolean))return
@@ -3356,9 +3379,9 @@ const pixelArt=(()=>{
   if(!cache.has(drawing.id))cache.set(drawing.id,convert(drawing))
   return cache.get(drawing.id)
  }
- async function preview(svg,drawing){
+ async function preview(svg,drawing,marks){
   const board=await get(drawing)
-  if(pixelMode)svg.innerHTML=tileImage(board)
+  if(pixelMode)svg.innerHTML=tileImage(board,marks)
  }
  function icon(v){
   return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${symbols[v][1]}" fill="white" stroke="#39244b" stroke-linejoin="round" stroke-width="1.4"/></svg>`
@@ -3517,6 +3540,229 @@ const pixelArt=(()=>{
  return {preview,open,draw,start,move,end}
 })()
 </script>
+<script>// Keep one record per mode and drawing. Only changed cells, clipped strokes
+// and stickers go into IndexedDB. The catalog supplies the base artwork.
+const progressStore=(()=>{
+ const records=new Map()
+ let db,dirty=false,ready=false
+ const modeKey='coloring-mode:'+location.pathname.replace(/index\.html$/,'')
+ const modeName=()=>dotMode?'dots':pixelMode?'pixel':guided?'numbers':'free'
+ const keyFor=id=>modeName()==='free'?id:modeName()+':'+id
+ const sheet=()=>document.createElementNS('http://www.w3.org/2000/svg','svg')
+ const cells=root=>[...root.querySelectorAll('[fill]')].filter(el=>!el.closest('.stamp,.region')&&paintable(el))
+ const blank=d=>'<rect class="paper" width="700" height="550" fill="white"/>'+outlined(d.artwork,5.5)
+ function pack(root){
+  const edits=[]
+  const shapes=cells(root)
+  shapes.forEach((el,i)=>{
+   const fill=el.getAttribute('fill')
+   const layer=el.nextElementSibling
+   const marks=layer?.matches('.region')?layer.outerHTML:''
+   if(fill!=='white'||marks)edits.push([i,fill,marks])
+  })
+  const stamps=Array.from(root.querySelectorAll('.stamp'),el=>el.outerHTML)
+  return {edits,stamps,total:shapes.length}
+ }
+ // Only import the SVG primitives emitted by the drawing tools.
+ function safeFragment(markup){
+  const template=document.createElement('template')
+  template.innerHTML='<svg>'+markup+'</svg>'
+  for(const el of template.content.querySelectorAll('*')){
+   if(!/^(svg|g|clipPath|mask|path|ellipse|circle|rect|text|polygon|polyline|line)$/.test(el.localName)
+      ||el.namespaceURI!=='http://www.w3.org/2000/svg')throw Error('Invalid drawing')
+   for(const attr of el.attributes){
+    if(/^(on|style|href|xlink|src)/i.test(attr.name))throw Error('Invalid attribute')
+   }
+  }
+  return template.content.firstElementChild.innerHTML
+ }
+ function apply(root,data){
+  const shapes=cells(root)
+  if(shapes.length!==data.total)throw Error('Drawing changed')
+  for(const [i,fill,marks] of data.edits){
+   shapes[i].setAttribute('fill',fill)
+   if(marks)shapes[i].insertAdjacentHTML('afterend',safeFragment(marks))
+  }
+  for(const stamp of data.stamps)root.insertAdjacentHTML('beforeend',safeFragment(stamp))
+ }
+ function unpack(base,data){
+  const svg=sheet()
+  svg.innerHTML=base
+  apply(svg,data)
+  return svg.innerHTML
+ }
+ function warn(){
+  $('storageWarning').hidden=false
+ }
+ function write(key,value){
+  records.set(key,value)
+  if(!db)return
+  try{
+   const tx=db.transaction('works','readwrite')
+   tx.onabort=warn
+   tx.objectStore('works').put(value,key)
+   tx.commit?.()
+  }catch{warn()}
+ }
+ function flush(){
+  if(!dirty||!state)return
+  dirty=false
+  const s=state
+  const data={selected:s.selected,connected:s.connected,nextId}
+  const pixels=!!s.marks
+  if(pixels){
+   data.marks=s.marks
+   data.started=s.marks.some(Boolean)
+   data.done=s.quarter===-1
+  }else{
+   data.page=pack(art)
+   const {edits,total,stamps}=data.page
+   data.started=!!(edits.length||stamps.length)
+   data.done=s.colors?edits.length===total:total>1&&edits.filter(([i])=>i!==0).length===total-1
+   if(s.dots){
+    data.count=s.dots.count
+    data.redo=s.dots.redo.slice(-5)
+    data.started||=!!(data.count||s.connected)
+    if(!s.connected){
+     data.overlay=$('numbers').innerHTML
+     data.done=false
+    }
+   }
+  }
+  const cache=new Map()
+  function encode(entry){
+   if(pixels)return entry
+   let delta=s.deltas?.get(entry)
+   if(!delta){
+    const svg=sheet()
+    svg.innerHTML=entry
+    delta=pack(svg)
+   }
+   cache.set(entry,delta)
+   return delta
+  }
+  data.past=s.past.slice(-5).map(encode)
+  data.future=s.future.slice(-5).map(encode)
+  s.deltas=cache
+  write(s.key,data)
+ }
+ function changed(){
+  dirty=true
+  queueMicrotask(()=>{if(activeId==null&&!touches.size)flush()})
+ }
+ function restore(key,s){
+  const data=records.get(key)
+  if(s.key)return
+  s.key=key
+  if(!data)return
+  s.selected=data.selected
+  s.connected=data.connected
+  if(data.marks){
+   s.marks=data.marks.slice()
+   s.past=data.past
+   s.future=data.future
+  }else{
+   s.saved=data
+   s.dotCount=data.count
+   s.dotRedo=data.redo
+  }
+ }
+ function restorePage(){
+  const data=state.saved
+  if(!data)return
+  delete state.saved
+  const base=art.innerHTML
+  try{
+   state.past=data.past.map(item=>unpack(base,item))
+   state.future=data.future.map(item=>unpack(base,item))
+   apply(art,data.page)
+  }catch{warn()}
+ }
+ function preview(svg,drawing){
+  const data=records.get(keyFor(drawing.id))
+  const card=svg.parentNode
+  delete card.dataset.work
+  card.setAttribute('aria-label',drawing.name)
+  if(!data?.started)return false
+  card.dataset.work=data.done?'done':'started'
+  card.setAttribute('aria-label',drawing.name+(data.done?' · 완성':' · 이어하기'))
+  if(data.marks){
+   pixelArt.preview(svg,drawing,data.marks)
+  }else if(data.overlay){
+   svg.innerHTML='<rect width="700" height="550" fill="white"/>'+safeFragment(data.overlay)
+  }else{
+   try{
+    // Keep clip and mask references distinct from the live editor.
+    svg.innerHTML=unpack(blank(drawing),data.page).replace(/(id="|url\(#)(region|mask)(\d+)/g,'$1thumb-'+drawing.id+'-$2$3')
+   }catch{return false}
+  }
+  return true
+ }
+ function refreshCards(key){
+  for(const svg of document.querySelectorAll('#gallery svg[data-ready]')){
+   if(!key||key===keyFor(svg.dataset.id))renderPreview(svg)
+  }
+ }
+ function start(){
+  if(ready)return
+  ready=true
+  $('home').inert=false
+  window.addEventListener('hashchange', route)
+  const mode=sessionStorageMode()
+  if(mode)setPlayMode(mode==='numbers'?true:mode)
+  else refreshCards()
+  route()
+ }
+ function sessionStorageMode(){
+  try{
+   const name=localStorage.getItem(modeKey)
+   if(['numbers','dots','pixel'].includes(name))return name
+  }catch{}
+  return false
+ }
+ function saveMode(){
+  if(!ready)return
+  try{localStorage.setItem(modeKey,modeName())}catch{}
+  refreshCards()
+ }
+ function init(){
+  if(location.protocol==='about:')return start()
+  try{
+   const request=indexedDB.open('kids-coloring-'+location.pathname.replace(/index\.html$/,''),1)
+   request.onupgradeneeded=()=>request.result.createObjectStore('works')
+   request.onblocked=()=>{warn();start()}
+   request.onerror=()=>{warn();start()}
+   request.onsuccess=()=>{
+    if(ready){request.result.close();return}
+    db=request.result
+    db.onversionchange=()=>{db.close();db=null;warn()}
+    const tx=db.transaction('works')
+    const cursor=tx.objectStore('works').openCursor()
+    cursor.onsuccess=()=>{
+     const row=cursor.result
+     if(!row)return
+     records.set(row.key,row.value)
+     nextId=Math.max(nextId,row.value.nextId||0)
+     row.continue()
+    }
+    tx.oncomplete=()=>{
+     if(records.size)for(const id of Object.keys(extraTools)){
+      if(extraTools[id].texture)for(let i=0;i<=rainbow;i++)extraPaint(id,i)
+     }
+     start()
+    }
+    tx.onabort=()=>{warn();start()}
+   }
+  }catch{warn();start()}
+ }
+ for(const type of ['pointerup','pointercancel','lostpointercapture']){
+  window.addEventListener(type,()=>queueMicrotask(flush))
+ }
+ window.addEventListener('pagehide',flush)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()})
+ return {init,changed,flush,preview,restore,restorePage,refreshCards,saveMode,keyFor,blank}
+})()
+</script>
 <script>let dotMode=false, guided=false, pixelMode=false, lastGuide=true
 const numberIcon='<span aria-hidden="true"><i>1</i><i>2</i><i>3</i></span>'
 $('freeMode').innerHTML=pictures.pencil+pictures.watercolor
@@ -3524,14 +3770,12 @@ $('numberMode').innerHTML=numberIcon
 
 function setPlayMode(next){
  if(next)lastGuide=next
- const wasPixel=pixelMode
+ progressStore.flush()
  pixelMode=next==='pixel'
  dotMode=next==='dots'
  guided=!!next&&!dotMode
  select('playModes',$(dotMode?'dotMode':pixelMode?'pixelMode':guided?'numberMode':'freeMode'))
- if(wasPixel!==pixelMode){
-  for(const svg of document.querySelectorAll('#gallery svg[data-ready]'))renderPreview(svg)
- }
+ progressStore.saveMode()
  const toggle=$('switchMode')
  toggle.innerHTML=dotMode||lastGuide==='dots'&&!guided?$('dotMode').innerHTML:guided?pictures.pencil:lastGuide==='pixel'?$('pixelMode').innerHTML:numberIcon
  toggle.title=dotMode?'점 잇기 다시 시작':!guided&&lastGuide==='dots'?'점 잇기':guided?'자유 색칠':lastGuide==='pixel'?'픽셀 색칠':'번호 색칠'
@@ -3546,8 +3790,9 @@ $('switchMode').onclick=()=>{
  if(!dotMode)return setPlayMode(guided?false:lastGuide)
  if(connecting())return setPlayMode(false)
  state.connected=false
- state.dots.count=0
- state.dots.redo=[]
+ state.dots=null
+ state.dotCount=0
+ state.dotRedo=[]
  route()
 }
 setPlayMode(false)
@@ -3615,7 +3860,8 @@ function openGuide(drawing){
    if(paintable(shape))assign(shape,shape.dataset.color||preview[i]?.getAttribute('fill')||shape.getAttribute('fill'))
   })
   state.colors=colors
-  state.selected=1
+  state.selected??=1
+  progressStore.restorePage()
   const owner=state
   labelPositions(art).then(points=>{
    owner.points=points
@@ -3801,7 +4047,11 @@ async function openDots(drawing){
  $('progress').value=0
  $('score').textContent=''
  $('nextDot').textContent='…'
- owner.dots??=await dotOutline(drawing)
+ if(!owner.dots){
+  owner.dots=await dotOutline(drawing)
+  owner.dots.count=Math.min(owner.dotCount||0,owner.dots.points.length)
+  owner.dots.redo=owner.dotRedo||[]
+ }
  if(state===owner&&connecting())drawDots()
 }
 
@@ -3827,12 +4077,14 @@ function drawDots(animate=false){
  $('progress').value=count
  $('score').textContent=count+' / '+points.length
  $('nextDot').textContent=done?'✓':count+1
+ progressStore.changed()
  refresh()
  if(done){
   const owner=state
   setTimeout(()=>{
    if(state!==owner||!connecting()||owner.dots.count!==points.length)return
    owner.connected=true
+   progressStore.changed()
    route()
   },matchMedia('(prefers-reduced-motion: reduce)').matches?0:450)
  }
@@ -3871,6 +4123,7 @@ function outlined(content, width) {
 function renderPreview(svg) {
   const drawing = drawings.get(svg.dataset.id)
   svg.dataset.ready='true'
+  if(progressStore.preview(svg,drawing))return
   if(pixelMode)return pixelArt.preview(svg,drawing)
   svg.innerHTML = outlined(drawing.preview, 8)
 }
@@ -3912,6 +4165,7 @@ for (const category of ['전체', ...categories]) {
 }
 
 function route() {
+  progressStore.flush()
   resetTouches()
   setView(1,null)
   pixelArt.end()
@@ -3923,22 +4177,23 @@ function route() {
   $('editor').hidden = !drawing
   document.title = drawing ? drawing.name + ' · 알록달록 색칠놀이' : '알록달록 색칠놀이'
   if (!drawing) {
+    if(state)progressStore.refreshCards(state.key)
     state = null
     art.replaceChildren()
     window.scrollTo(0, galleryScroll)
     return
   }
 
-  const key = dotMode ? "dots:"+drawing.id : pixelMode ? "pixel:"+drawing.id : guided ? 'numbers:'+drawing.id : drawing.id
+  const key = progressStore.keyFor(drawing.id)
   if(pixelMode&&!sessions.has(key))sessions.set(key,{html:'',past:[],future:[]})
   if (!sessions.has(key)) {
-    // One editable sheet behind the opaque shapes, also included in history and PNGs.
-    const paper = '<rect class="paper" width="700" height="550" fill="white"/>'
-    sessions.set(key, {html: paper + outlined(drawing.artwork, 5.5), past: [], future: []})
+    sessions.set(key, {html: progressStore.blank(drawing), past: [], future: []})
   }
   state = sessions.get(key)
+  progressStore.restore(key,state)
   $('drawingName').textContent = drawing.name
   art.innerHTML = state.html
+  if(!guided)progressStore.restorePage()
   $('editor').classList.toggle('guided',guided||connecting())
   $('editor').classList.toggle('connecting',!!connecting())
   if(dotMode){
@@ -3957,8 +4212,7 @@ function route() {
 }
 
 $('back').onclick = () => { location.hash = '' }
-window.addEventListener('hashchange', route)
-route()
+progressStore.init()
 </script>
 </body>
 </html>

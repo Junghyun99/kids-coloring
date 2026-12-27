@@ -42,6 +42,7 @@ def regression(page):
     page.wait_for_function('!!state?.board')
     assert page.evaluate('state.marks.filter(Boolean).length')==count
     page.tap('#clearAll')
+    page.tap('#confirmClear')
     assert page.evaluate('!state.marks.some(Boolean)')
     with page.expect_download() as dl:
         page.tap('#save')

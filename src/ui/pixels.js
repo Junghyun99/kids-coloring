@@ -92,9 +92,9 @@ const pixelArt=(()=>{
   if(!cache.has(drawing.id))cache.set(drawing.id,convert(drawing))
   return cache.get(drawing.id)
  }
- async function preview(svg,drawing){
+ async function preview(svg,drawing,marks){
   const board=await get(drawing)
-  if(pixelMode)svg.innerHTML=tileImage(board)
+  if(pixelMode)svg.innerHTML=tileImage(board,marks)
  }
  function icon(v){
   return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${symbols[v][1]}" fill="white" stroke="#39244b" stroke-linejoin="round" stroke-width="1.4"/></svg>`

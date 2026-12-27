@@ -5,14 +5,12 @@ $('numberMode').innerHTML=numberIcon
 
 function setPlayMode(next){
  if(next)lastGuide=next
- const wasPixel=pixelMode
+ progressStore.flush()
  pixelMode=next==='pixel'
  dotMode=next==='dots'
  guided=!!next&&!dotMode
  select('playModes',$(dotMode?'dotMode':pixelMode?'pixelMode':guided?'numberMode':'freeMode'))
- if(wasPixel!==pixelMode){
-  for(const svg of document.querySelectorAll('#gallery svg[data-ready]'))renderPreview(svg)
- }
+ progressStore.saveMode()
  const toggle=$('switchMode')
  toggle.innerHTML=dotMode||lastGuide==='dots'&&!guided?$('dotMode').innerHTML:guided?pictures.pencil:lastGuide==='pixel'?$('pixelMode').innerHTML:numberIcon
  toggle.title=dotMode?'점 잇기 다시 시작':!guided&&lastGuide==='dots'?'점 잇기':guided?'자유 색칠':lastGuide==='pixel'?'픽셀 색칠':'번호 색칠'
@@ -27,8 +25,9 @@ $('switchMode').onclick=()=>{
  if(!dotMode)return setPlayMode(guided?false:lastGuide)
  if(connecting())return setPlayMode(false)
  state.connected=false
- state.dots.count=0
- state.dots.redo=[]
+ state.dots=null
+ state.dotCount=0
+ state.dotRedo=[]
  route()
 }
 setPlayMode(false)
@@ -96,7 +95,8 @@ function openGuide(drawing){
    if(paintable(shape))assign(shape,shape.dataset.color||preview[i]?.getAttribute('fill')||shape.getAttribute('fill'))
   })
   state.colors=colors
-  state.selected=1
+  state.selected??=1
+  progressStore.restorePage()
   const owner=state
   labelPositions(art).then(points=>{
    owner.points=points

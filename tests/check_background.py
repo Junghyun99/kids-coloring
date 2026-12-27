@@ -58,6 +58,7 @@ with sync_playwright() as pw:
         assert saved(100,235)!=(255,255,255)
         prior = page.evaluate('art.innerHTML')
         page.tap('#clearAll')
+        page.tap('#confirmClear')
         assert saved(40,235)==(255,255,255)
         page.tap('#undo')
         assert page.evaluate('art.innerHTML')==prior
