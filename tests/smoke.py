@@ -15,7 +15,10 @@ with sync_playwright() as pw:
         page.set_default_timeout(3500)
         html = file.read_text()
         if name == 'index.html':
-            import re
+            import re, sys
+            sys.path.insert(0,str(root/'scripts'))
+            from catalog import register
+            html=register(html, offline=True)
             html = re.sub(r'<script src="([^"]+)"></script>',lambda m:'<script>'+(root/m[1]).read_text()+'</script>',html)
             html = re.sub(r'<link rel="stylesheet" href="([^"]+)">',lambda m:'<style>'+(root/m[1]).read_text()+'</style>',html)
         page.set_content(html)

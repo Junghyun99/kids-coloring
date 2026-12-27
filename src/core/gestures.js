@@ -2,12 +2,23 @@
 const touches=new Map()
 let pinch=null, pendingTouch=null, ignoreTap=false, lastPair=null
 
+let pinchFrame=0,pendingView=null
+function commitPinch(){
+ cancelAnimationFrame(pinchFrame)
+ pinchFrame=0
+ if(pendingView)focusAt(...pendingView)
+ pendingView=null
+}
 function resetTouches(){
+ cancelAnimationFrame(pinchFrame)
+ pinchFrame=0
+ pendingView=null
  touches.clear()
  pinch=pendingTouch=lastPair=null
  ignoreTap=false
 }
 function cancelTouchPaint(){
+ discardStrokeFrame()
  pixelArt.end()
  stroke?.stop?.()
  stroke=null
@@ -24,7 +35,7 @@ function cancelTouchPaint(){
   state.marks=before
   state.selected=saved.selected
   pixelArt.draw()
- }else art.innerHTML=before
+ }else progressStore.restoreSnapshot(before)
  centerX=saved.x
  centerY=saved.y
  setView(saved.scale,saved.quarter)
@@ -64,10 +75,12 @@ art.addEventListener('pointermove',ev=>{
  if(pinch.tap&&Math.hypot(p.x-pinch.x,p.y-pinch.y)<4&&Math.abs(p.distance-pinch.distance)<5)return
  pinch.tap=false
  lastPair=null
- focusAt(pinch.anchor,p.x,p.y,pinch.scale*p.distance/pinch.distance)
+ pendingView=[pinch.anchor,p.x,p.y,pinch.scale*p.distance/pinch.distance]
+ if(!pinchFrame)pinchFrame=requestAnimationFrame(commitPinch)
 },true)
 function releaseTouch(ev){
  if(!touches.delete(ev.pointerId))return
+ commitPinch()
  if(pinch?.tap&&ev.type==='pointerup'&&ev.timeStamp-pinch.time<300){
   if(lastPair&&ev.timeStamp-lastPair.time<450&&Math.hypot(lastPair.x-pinch.x,lastPair.y-pinch.y)<65){
    fitView()

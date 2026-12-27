@@ -119,7 +119,7 @@ const pixelArt=(()=>{
    const b=button('paints',symbols[v][0],()=>{
     moveMode(false)
     owner.selected=v
-    draw()
+    highlight()
    })
    b.style.background=hex
    b.innerHTML=icon(v)
@@ -131,7 +131,24 @@ const pixelArt=(()=>{
  function quarterOf(i){
   return (i%cols>=cols/2?1:0)+(i>=cols*rows/2?2:0)
  }
- function draw(){
+ // The colored picture stays in place under white covers. A stroke can
+ // only uncover one color in one quadrant. Rebuild covers on undo/reopen.
+ let layers=[]
+ function highlight(){
+  for(const [v,b] of [...$('paints').children].entries()){
+   const active=state.selected===v
+   b.setAttribute('aria-pressed',active)
+   const layer=layers[v]
+   if(!layer)continue
+   const {pattern,tint,edge}=layer
+   pattern.firstElementChild.setAttribute('fill',active?'#dfd2ff':'none')
+   const symbol=pattern.lastElementChild
+   symbol.setAttribute('fill',active?tint:'none')
+   symbol.setAttribute('stroke',active?'#382051':edge)
+   symbol.setAttribute('stroke-width',active?2.5:1.7)
+  }
+ }
+ function draw(updated){
   const {board,marks}=state
   const {cols,side}=board
   const groups=Array.from({length:4},()=>new Set())
@@ -166,33 +183,48 @@ const pixelArt=(()=>{
    sample.animate([{transform:'scale(1)'},{transform:'scale(1.12)'},{transform:'scale(1)'}],420)
   }
   if(!left.has(state.selected))state.selected=board.colors.findIndex((_,i)=>left.has(i))
-  const selected=state.selected
+  const reset=updated===undefined||changed
+  if(reset){
+   art.innerHTML=$('sample').firstElementChild.innerHTML
+   $('numbers').replaceChildren()
+   layers=[]
+   const later=[]
+   const svg=(tag,parent,attrs)=>{
+    const node=document.createElementNS('http://www.w3.org/2000/svg',tag)
+    for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value)
+    parent.append(node)
+    return node
+   }
+   const cover=d=>svg('path',art,{d,fill:'white','shape-rendering':'crispEdges'})
+   const defs=left.size?svg('defs',$('numbers'),{}):null
+   for(const [v,tint] of board.colors.entries()){
+    const b=$('paints').children[v]
+    b.hidden=q>=0&&!localColors.has(v)
+    if(!left.has(v))continue
+    const pattern=svg('pattern',defs,{id:'hint'+v,width:side,height:side,patternUnits:'userSpaceOnUse',viewBox:'0 0 30 30'})
+    svg('rect',pattern,{width:30,height:30})
+    svg('path',pattern,{transform:'translate(3 3)',d:symbols[v][1],'stroke-linejoin':'round'})
+    const hint=svg('path',$('numbers'),{fill:'url(#hint'+v+')',stroke:'#98abc7','stroke-width':.95})
+    const edge=rgb(tint).reduce((s,c)=>s+c,0)>550?'#664e86':tint
+    layers[v]={pattern,hint,tint,edge,cover:cover(''),indices:[]}
+   }
+   board.cells??=board.tiles.map((v,i)=>v<0?'':'M'+i%cols*side+' '+Math.floor(i/cols)*side+'h'+side+'v'+side+'h-'+side+'Z')
+   board.tiles.forEach((v,i)=>{
+    if(v<0||marks[i])return
+    if(quarterOf(i)===q)layers[v].indices.push(i)
+    else later.push(board.cells[i])
+   })
+   if(later.length)cover(later.join(''))
+  }
   for(const [v,b] of [...$('paints').children].entries()){
    b.disabled=!left.has(v)
-   b.hidden=q>=0&&!localColors.has(v)
-   b.setAttribute('aria-pressed',selected===v)
+   if(!layers[v]||(!reset&&v!==updated))continue
+   const layer=layers[v]
+   const d=layer.indices.map(i=>marks[i]?'':board.cells[i]).join('')
+   layer.hint.setAttribute('d',d)
+   layer.cover.setAttribute('d',d)
   }
-  art.innerHTML=tileImage(board,marks)
-  const hints=[]
-  if(left.size){
-   // One repeating symbol pattern per color, rather than thousands of SVG nodes.
-   const paths=board.colors.map(()=>'')
-   board.tiles.forEach((v,i)=>{
-    if(v<0||marks[i]||quarterOf(i)!==q)return
-    paths[v]+=`M${i%cols*side} ${Math.floor(i/cols)*side}h${side}v${side}h-${side}Z`
-   })
-   for(const v of left){
-    const active=v===selected,tint=board.colors[v]
-    const edge=rgb(tint).reduce((s,c)=>s+c,0)>550?'#664e86':tint
-    hints.push(`<defs><pattern id="hint${v}" width="${side}" height="${side}" patternUnits="userSpaceOnUse" viewBox="0 0 30 30">
-      ${active?'<rect width="30" height="30" fill="#dfd2ff"/>':''}
-      <path transform="translate(3 3)" d="${symbols[v][1]}" fill="${active?tint:'none'}" stroke="${active?'#382051':edge}" stroke-width="${active?2.5:1.7}" stroke-linejoin="round"/>
-     </pattern></defs><path d="${paths[v]}" fill="url(#hint${v})"/>`)
-   }
-   // Keep the grid on unfinished tiles, leaving painted details unobstructed.
-   hints.push(`<path d="${paths.join('')}" stroke="#98abc7" stroke-width=".95" fill="none"/>`)
-  }
-  $('numbers').innerHTML=hints.join('')
+  highlight()
   $('progress').max=board.total
   $('progress').value=done
   $('score').textContent=left.size?sectionDone+' / '+sectionTotal:'🏆'
@@ -241,7 +273,7 @@ const pixelArt=(()=>{
    changed=true
   }
   if(!changed)return
-  draw()
+  draw(drag.choice)
   if(state.quarter!==drag.quarter)feedback.start(ev,'stars')
   else if(!drag.changed)feedback.start(ev,'bucket')
   else feedback.move(ev)

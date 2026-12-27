@@ -44,7 +44,10 @@ def check(url):
         page.context.set_offline(True)
         assert page.reload().from_service_worker
         assert page.locator('#gallery button').count()>=46
-        page.tap('#gallery button:first-child')
+        assert page.evaluate("!drawings.get('playful-puppy').artwork")
+        page.tap('#gallery button:has(svg[data-id="playful-puppy"])')
+        page.wait_for_selector('#art')
+        assert page.evaluate("!!drawings.get('playful-puppy').artwork")
         page.tap('#bucket')
         page.locator('#art').tap(position={'x':20,'y':20})
         assert page.is_enabled('#undo')

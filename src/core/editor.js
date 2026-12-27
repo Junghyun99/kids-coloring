@@ -1,3 +1,23 @@
+// Accumulate all input samples, but only rewrite SVG geometry once per frame.
+let pendingPath='',strokeFrame=0
+function discardStrokeFrame(){
+ cancelAnimationFrame(strokeFrame)
+ strokeFrame=0
+ pendingPath=''
+}
+function flushStrokeFrame(){
+ if(!pendingPath||!stroke)return
+ const path=stroke.getAttribute('d')+pendingPath
+ stroke.setAttribute('d',path)
+ stroke.washes?.forEach(veil=>veil.setAttribute('d',path))
+ stroke.gap?.setAttribute('d',path)
+ discardStrokeFrame()
+}
+function queuePath(data){
+ if(!data)return
+ pendingPath+=data
+ if(!strokeFrame)strokeFrame=requestAnimationFrame(flushStrokeFrame)
+}
 function point(ev){
  const matrix=art.getScreenCTM()
  const {x,y}=new DOMPoint(ev.clientX,ev.clientY).matrixTransform(matrix.inverse())
@@ -37,17 +57,14 @@ art.onpointermove=ev=>{
  if(stroke){
   feedback.move(ev)
   if(stroke.extend)return stroke.extend(pos)
-  const path=stroke.getAttribute('d')+'L'+pos
-  stroke.setAttribute('d',path)
-  stroke.washes?.forEach(veil=>veil.setAttribute('d',path))
-  stroke.gap?.setAttribute('d',path)
+  queuePath('L'+pos)
  }
 }
 art.onpointerleave=()=>tip.hidden=true
 art.onlostpointercapture=ev=>{
  pixelArt.end(ev)
  if(drag?.id===ev.pointerId)moveMode(true)
- if(ev.pointerId===activeId){stroke?.stop?.();stroke=null;activeId=null;tip.hidden=true}
+ if(ev.pointerId===activeId){flushStrokeFrame();stroke?.stop?.();stroke=null;activeId=null;tip.hidden=true}
 }
 art.onclick=ev=>{
  if(moving||pixelMode||ignoreTap)return

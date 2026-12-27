@@ -524,7 +524,26 @@ function button(parent,name,action){let b=document.createElement('button');b.tit
 function select(parent,b){for(let a of $(parent).children)a.setAttribute('aria-pressed',a===b)}
 
 const drawings = new Map()
+function lazyDrawing(meta){
+ if(drawings.has(meta.id))throw Error('Duplicate drawing: '+meta.id)
+ drawings.set(meta.id,{category:'동물',...meta})
+}
+function loadDrawing(drawing){
+ if(drawing.artwork)return Promise.resolve()
+ if(!drawing.loading){
+  drawing.loading=new Promise((resolve,reject)=>{
+   const script=document.createElement('script')
+   script.src=drawing.source
+   script.onload=()=>drawing.artwork?resolve():reject(Error(drawing.id))
+   script.onerror=()=>reject(Error(drawing.source))
+   document.head.append(script)
+  }).catch(error=>{delete drawing.loading;throw error})
+ }
+ return drawing.loading
+}
 function registerDrawing({id, name, category = '동물', artwork, preview = artwork, background = '#fff1ce'}) {
+  const entry=drawings.get(id)
+  if(entry?.source&&!entry.artwork){Object.assign(entry,{artwork,preview});return}
   if (!/^[a-z0-9-]+$/.test(id) || drawings.has(id)) throw new Error('Invalid drawing ID: ' + id)
   drawings.set(id, {id, name, category, artwork, preview, background})
 }
@@ -2406,7 +2425,7 @@ animals.forEach(([id, name, fur, background], k) => {
  $('redo').disabled=!state.future.length
 }
 function snapshot(){
- return pixelMode?state.marks.slice():art.innerHTML
+ return pixelMode?state.marks.slice():progressStore.pack(art)
 }
 function change(from,to){
  if(!from.length)return
@@ -2417,7 +2436,7 @@ function change(from,to){
   pixelArt.draw()
   return
  }
- art.innerHTML=from.pop()
+ progressStore.restoreSnapshot(from.pop())
  refresh()
  if(guided)showNumbers()
 }
@@ -2790,7 +2809,8 @@ function startStamps(path,start,size,spec) {
   return spec.stamp(a,b,size)
  }
  function append(data){
-  if(data)path.setAttribute('d',path.getAttribute('d')+data)
+  if(path===stroke)queuePath(data)
+  else if(data)path.setAttribute('d',path.getAttribute('d')+data)
  }
  append(dab(x,y))
  if(spec.dots){
@@ -3071,12 +3091,23 @@ const feedback = (() => {
 const touches=new Map()
 let pinch=null, pendingTouch=null, ignoreTap=false, lastPair=null
 
+let pinchFrame=0,pendingView=null
+function commitPinch(){
+ cancelAnimationFrame(pinchFrame)
+ pinchFrame=0
+ if(pendingView)focusAt(...pendingView)
+ pendingView=null
+}
 function resetTouches(){
+ cancelAnimationFrame(pinchFrame)
+ pinchFrame=0
+ pendingView=null
  touches.clear()
  pinch=pendingTouch=lastPair=null
  ignoreTap=false
 }
 function cancelTouchPaint(){
+ discardStrokeFrame()
  pixelArt.end()
  stroke?.stop?.()
  stroke=null
@@ -3093,7 +3124,7 @@ function cancelTouchPaint(){
   state.marks=before
   state.selected=saved.selected
   pixelArt.draw()
- }else art.innerHTML=before
+ }else progressStore.restoreSnapshot(before)
  centerX=saved.x
  centerY=saved.y
  setView(saved.scale,saved.quarter)
@@ -3133,10 +3164,12 @@ art.addEventListener('pointermove',ev=>{
  if(pinch.tap&&Math.hypot(p.x-pinch.x,p.y-pinch.y)<4&&Math.abs(p.distance-pinch.distance)<5)return
  pinch.tap=false
  lastPair=null
- focusAt(pinch.anchor,p.x,p.y,pinch.scale*p.distance/pinch.distance)
+ pendingView=[pinch.anchor,p.x,p.y,pinch.scale*p.distance/pinch.distance]
+ if(!pinchFrame)pinchFrame=requestAnimationFrame(commitPinch)
 },true)
 function releaseTouch(ev){
  if(!touches.delete(ev.pointerId))return
+ commitPinch()
  if(pinch?.tap&&ev.type==='pointerup'&&ev.timeStamp-pinch.time<300){
   if(lastPair&&ev.timeStamp-lastPair.time<450&&Math.hypot(lastPair.x-pinch.x,lastPair.y-pinch.y)<65){
    fitView()
@@ -3151,7 +3184,27 @@ window.addEventListener('pointerdown',()=>{if(!touches.size)ignoreTap=false},tru
 window.addEventListener('pointerup',releaseTouch,true)
 window.addEventListener('pointercancel',releaseTouch,true)
 </script>
-<script>function point(ev){
+<script>// Accumulate all input samples, but only rewrite SVG geometry once per frame.
+let pendingPath='',strokeFrame=0
+function discardStrokeFrame(){
+ cancelAnimationFrame(strokeFrame)
+ strokeFrame=0
+ pendingPath=''
+}
+function flushStrokeFrame(){
+ if(!pendingPath||!stroke)return
+ const path=stroke.getAttribute('d')+pendingPath
+ stroke.setAttribute('d',path)
+ stroke.washes?.forEach(veil=>veil.setAttribute('d',path))
+ stroke.gap?.setAttribute('d',path)
+ discardStrokeFrame()
+}
+function queuePath(data){
+ if(!data)return
+ pendingPath+=data
+ if(!strokeFrame)strokeFrame=requestAnimationFrame(flushStrokeFrame)
+}
+function point(ev){
  const matrix=art.getScreenCTM()
  const {x,y}=new DOMPoint(ev.clientX,ev.clientY).matrixTransform(matrix.inverse())
  if(ev.pointerType!=='touch'){
@@ -3190,17 +3243,14 @@ art.onpointermove=ev=>{
  if(stroke){
   feedback.move(ev)
   if(stroke.extend)return stroke.extend(pos)
-  const path=stroke.getAttribute('d')+'L'+pos
-  stroke.setAttribute('d',path)
-  stroke.washes?.forEach(veil=>veil.setAttribute('d',path))
-  stroke.gap?.setAttribute('d',path)
+  queuePath('L'+pos)
  }
 }
 art.onpointerleave=()=>tip.hidden=true
 art.onlostpointercapture=ev=>{
  pixelArt.end(ev)
  if(drag?.id===ev.pointerId)moveMode(true)
- if(ev.pointerId===activeId){stroke?.stop?.();stroke=null;activeId=null;tip.hidden=true}
+ if(ev.pointerId===activeId){flushStrokeFrame();stroke?.stop?.();stroke=null;activeId=null;tip.hidden=true}
 }
 art.onclick=ev=>{
  if(moving||pixelMode||ignoreTap)return
@@ -3210,10 +3260,11 @@ art.onclick=ev=>{
  if(mode==='bucket'&&fillRegion(ev.target))feedback.start(ev)
 }
 </script>
-<script>$('save').onclick=()=>{let img=new Image(),c=document.createElement('canvas'),ctx=c.getContext('2d');c.width=2100;c.height=1650;img.onload=()=>{ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);let a=document.createElement('a');a.download='나의 색칠놀이.png';a.href=c.toDataURL();a.click()};const copy=art.cloneNode(true)
+<script>$('save').onclick=()=>{flushStrokeFrame();let img=new Image(),c=document.createElement('canvas'),ctx=c.getContext('2d');c.width=2100;c.height=1650;img.onload=()=>{ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);let a=document.createElement('a');a.download='나의 색칠놀이.png';a.href=c.toDataURL();a.click()};const copy=art.cloneNode(true)
  copy.setAttribute('viewBox','0 0 700 550')
  const defs=$('textures').cloneNode(true)
- for(const node of [...defs.children])if(!copy.innerHTML.includes('#'+node.id+')'))node.remove()
+ const markup=copy.innerHTML
+ for(const node of [...defs.children])if(!markup.includes('#'+node.id+')'))node.remove()
  copy.prepend(defs)
  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(copy.outerHTML)}
 </script>
@@ -3406,7 +3457,7 @@ const pixelArt=(()=>{
    const b=button('paints',symbols[v][0],()=>{
     moveMode(false)
     owner.selected=v
-    draw()
+    highlight()
    })
    b.style.background=hex
    b.innerHTML=icon(v)
@@ -3418,7 +3469,24 @@ const pixelArt=(()=>{
  function quarterOf(i){
   return (i%cols>=cols/2?1:0)+(i>=cols*rows/2?2:0)
  }
- function draw(){
+ // The colored picture stays in place under white covers. A stroke can
+ // only uncover one color in one quadrant. Rebuild covers on undo/reopen.
+ let layers=[]
+ function highlight(){
+  for(const [v,b] of [...$('paints').children].entries()){
+   const active=state.selected===v
+   b.setAttribute('aria-pressed',active)
+   const layer=layers[v]
+   if(!layer)continue
+   const {pattern,tint,edge}=layer
+   pattern.firstElementChild.setAttribute('fill',active?'#dfd2ff':'none')
+   const symbol=pattern.lastElementChild
+   symbol.setAttribute('fill',active?tint:'none')
+   symbol.setAttribute('stroke',active?'#382051':edge)
+   symbol.setAttribute('stroke-width',active?2.5:1.7)
+  }
+ }
+ function draw(updated){
   const {board,marks}=state
   const {cols,side}=board
   const groups=Array.from({length:4},()=>new Set())
@@ -3453,33 +3521,48 @@ const pixelArt=(()=>{
    sample.animate([{transform:'scale(1)'},{transform:'scale(1.12)'},{transform:'scale(1)'}],420)
   }
   if(!left.has(state.selected))state.selected=board.colors.findIndex((_,i)=>left.has(i))
-  const selected=state.selected
+  const reset=updated===undefined||changed
+  if(reset){
+   art.innerHTML=$('sample').firstElementChild.innerHTML
+   $('numbers').replaceChildren()
+   layers=[]
+   const later=[]
+   const svg=(tag,parent,attrs)=>{
+    const node=document.createElementNS('http://www.w3.org/2000/svg',tag)
+    for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value)
+    parent.append(node)
+    return node
+   }
+   const cover=d=>svg('path',art,{d,fill:'white','shape-rendering':'crispEdges'})
+   const defs=left.size?svg('defs',$('numbers'),{}):null
+   for(const [v,tint] of board.colors.entries()){
+    const b=$('paints').children[v]
+    b.hidden=q>=0&&!localColors.has(v)
+    if(!left.has(v))continue
+    const pattern=svg('pattern',defs,{id:'hint'+v,width:side,height:side,patternUnits:'userSpaceOnUse',viewBox:'0 0 30 30'})
+    svg('rect',pattern,{width:30,height:30})
+    svg('path',pattern,{transform:'translate(3 3)',d:symbols[v][1],'stroke-linejoin':'round'})
+    const hint=svg('path',$('numbers'),{fill:'url(#hint'+v+')',stroke:'#98abc7','stroke-width':.95})
+    const edge=rgb(tint).reduce((s,c)=>s+c,0)>550?'#664e86':tint
+    layers[v]={pattern,hint,tint,edge,cover:cover(''),indices:[]}
+   }
+   board.cells??=board.tiles.map((v,i)=>v<0?'':'M'+i%cols*side+' '+Math.floor(i/cols)*side+'h'+side+'v'+side+'h-'+side+'Z')
+   board.tiles.forEach((v,i)=>{
+    if(v<0||marks[i])return
+    if(quarterOf(i)===q)layers[v].indices.push(i)
+    else later.push(board.cells[i])
+   })
+   if(later.length)cover(later.join(''))
+  }
   for(const [v,b] of [...$('paints').children].entries()){
    b.disabled=!left.has(v)
-   b.hidden=q>=0&&!localColors.has(v)
-   b.setAttribute('aria-pressed',selected===v)
+   if(!layers[v]||(!reset&&v!==updated))continue
+   const layer=layers[v]
+   const d=layer.indices.map(i=>marks[i]?'':board.cells[i]).join('')
+   layer.hint.setAttribute('d',d)
+   layer.cover.setAttribute('d',d)
   }
-  art.innerHTML=tileImage(board,marks)
-  const hints=[]
-  if(left.size){
-   // One repeating symbol pattern per color, rather than thousands of SVG nodes.
-   const paths=board.colors.map(()=>'')
-   board.tiles.forEach((v,i)=>{
-    if(v<0||marks[i]||quarterOf(i)!==q)return
-    paths[v]+=`M${i%cols*side} ${Math.floor(i/cols)*side}h${side}v${side}h-${side}Z`
-   })
-   for(const v of left){
-    const active=v===selected,tint=board.colors[v]
-    const edge=rgb(tint).reduce((s,c)=>s+c,0)>550?'#664e86':tint
-    hints.push(`<defs><pattern id="hint${v}" width="${side}" height="${side}" patternUnits="userSpaceOnUse" viewBox="0 0 30 30">
-      ${active?'<rect width="30" height="30" fill="#dfd2ff"/>':''}
-      <path transform="translate(3 3)" d="${symbols[v][1]}" fill="${active?tint:'none'}" stroke="${active?'#382051':edge}" stroke-width="${active?2.5:1.7}" stroke-linejoin="round"/>
-     </pattern></defs><path d="${paths[v]}" fill="url(#hint${v})"/>`)
-   }
-   // Keep the grid on unfinished tiles, leaving painted details unobstructed.
-   hints.push(`<path d="${paths.join('')}" stroke="#98abc7" stroke-width=".95" fill="none"/>`)
-  }
-  $('numbers').innerHTML=hints.join('')
+  highlight()
   $('progress').max=board.total
   $('progress').value=done
   $('score').textContent=left.size?sectionDone+' / '+sectionTotal:'🏆'
@@ -3528,7 +3611,7 @@ const pixelArt=(()=>{
    changed=true
   }
   if(!changed)return
-  draw()
+  draw(drag.choice)
   if(state.quarter!==drag.quarter)feedback.start(ev,'stars')
   else if(!drag.changed)feedback.start(ev,'bucket')
   else feedback.move(ev)
@@ -3543,7 +3626,29 @@ const pixelArt=(()=>{
 <script>// Keep one record per mode and drawing. Only changed cells, clipped strokes
 // and stickers go into IndexedDB. The catalog supplies the base artwork.
 const progressStore=(()=>{
- const records=new Map()
+ const records=new Map(),unread=new Set(),reading=new Map()
+ // Load saved artwork and undo data only for a visible card or the editor.
+ function ensure(id){
+  const key=keyFor(id)
+  if(!db||!unread.has(key))return
+  if(!reading.has(key)){
+   const job=new Promise((resolve,reject)=>{
+    const request=db.transaction('works').objectStore('works').get(key)
+    request.onerror=()=>reject(request.error)
+    request.onsuccess=()=>{
+     const value=request.result
+     if(value){
+      records.set(key,value)
+      nextId=Math.max(nextId,value.nextId||0)
+     }
+     unread.delete(key)
+     resolve()
+    }
+   }).finally(()=>reading.delete(key))
+   reading.set(key,job)
+  }
+  return reading.get(key)
+ }
  let db,dirty=false,ready=false
  const modeKey='coloring-mode:'+location.pathname.replace(/index\.html$/,'')
  const modeName=()=>dotMode?'dots':pixelMode?'pixel':guided?'numbers':'free'
@@ -3551,13 +3656,41 @@ const progressStore=(()=>{
  const sheet=()=>document.createElementNS('http://www.w3.org/2000/svg','svg')
  const cells=root=>[...root.querySelectorAll('[fill]')].filter(el=>!el.closest('.stamp,.region')&&paintable(el))
  const blank=d=>'<rect class="paper" width="700" height="550" fill="white"/>'+outlined(d.artwork,5.5)
+ // Completed strokes are immutable. Share them and the clip wrapper across
+ // undo entries; only flatten the last five states for the existing DB format.
+ const wrappers=new WeakMap(),finished=new WeakMap()
+ function captureLayer(layer){
+  const drawing=layer.querySelector('.drawing')
+  if(!wrappers.has(layer)){
+   const copy=layer.cloneNode(true)
+   copy.querySelector('.drawing').textContent='@content@'
+   wrappers.set(layer,copy.outerHTML.split('@content@'))
+  }
+  const [head,tail]=wrappers.get(layer)
+  const parts=[head]
+  for(const child of drawing.children){
+   if(stroke&&drawing.contains(stroke)){parts.push(child.outerHTML);continue}
+   if(!finished.has(child))finished.set(child,child.outerHTML)
+   parts.push(finished.get(child))
+  }
+  parts.push(tail)
+  return parts
+ }
+ function flatten(page){
+  return {...page,edits:page.edits.map(([i,fill,parts])=>[i,fill,Array.isArray(parts)?parts.join(''):parts])}
+ }
+ function restoreSnapshot(page){
+  art.querySelectorAll('.region,.stamp').forEach(node=>node.remove())
+  for(const shape of cells(art))shape.setAttribute('fill','white')
+  apply(art,flatten(page))
+ }
  function pack(root){
   const edits=[]
   const shapes=cells(root)
   shapes.forEach((el,i)=>{
    const fill=el.getAttribute('fill')
    const layer=el.nextElementSibling
-   const marks=layer?.matches('.region')?layer.outerHTML:''
+   const marks=layer?.matches('.region')?captureLayer(layer):''
    if(fill!=='white'||marks)edits.push([i,fill,marks])
   })
   const stamps=Array.from(root.querySelectorAll('.stamp'),el=>el.outerHTML)
@@ -3576,10 +3709,17 @@ const progressStore=(()=>{
   }
   return template.content.firstElementChild.innerHTML
  }
+ function restorePaint(value){
+  for(const [,id,i] of value.matchAll(/url\(#([a-z]+)-(\d+)\)/g)){
+   if(extraTools[id]?.texture&&+i<=rainbow)extraPaint(id,+i)
+  }
+ }
  function apply(root,data){
   const shapes=cells(root)
   if(shapes.length!==data.total)throw Error('Drawing changed')
   for(const [i,fill,marks] of data.edits){
+   restorePaint(fill)
+   if(marks)restorePaint(marks)
    shapes[i].setAttribute('fill',fill)
    if(marks)shapes[i].insertAdjacentHTML('afterend',safeFragment(marks))
   }
@@ -3606,6 +3746,7 @@ const progressStore=(()=>{
  }
  function flush(){
   if(!dirty||!state)return
+  flushStrokeFrame()
   dirty=false
   const s=state
   const data={selected:s.selected,connected:s.connected,nextId}
@@ -3615,7 +3756,7 @@ const progressStore=(()=>{
    data.started=s.marks.some(Boolean)
    data.done=s.quarter===-1
   }else{
-   data.page=pack(art)
+   data.page=flatten(pack(art))
    const {edits,total,stamps}=data.page
    data.started=!!(edits.length||stamps.length)
    data.done=s.colors?edits.length===total:total>1&&edits.filter(([i])=>i!==0).length===total-1
@@ -3633,11 +3774,7 @@ const progressStore=(()=>{
   function encode(entry){
    if(pixels)return entry
    let delta=s.deltas?.get(entry)
-   if(!delta){
-    const svg=sheet()
-    svg.innerHTML=entry
-    delta=pack(svg)
-   }
+   if(!delta)delta=flatten(entry)
    cache.set(entry,delta)
    return delta
   }
@@ -3671,10 +3808,9 @@ const progressStore=(()=>{
   const data=state.saved
   if(!data)return
   delete state.saved
-  const base=art.innerHTML
   try{
-   state.past=data.past.map(item=>unpack(base,item))
-   state.future=data.future.map(item=>unpack(base,item))
+   state.past=data.past.slice()
+   state.future=data.future.slice()
    apply(art,data.page)
   }catch{warn()}
  }
@@ -3737,20 +3873,9 @@ const progressStore=(()=>{
     db=request.result
     db.onversionchange=()=>{db.close();db=null;warn()}
     const tx=db.transaction('works')
-    const cursor=tx.objectStore('works').openCursor()
-    cursor.onsuccess=()=>{
-     const row=cursor.result
-     if(!row)return
-     records.set(row.key,row.value)
-     nextId=Math.max(nextId,row.value.nextId||0)
-     row.continue()
-    }
-    tx.oncomplete=()=>{
-     if(records.size)for(const id of Object.keys(extraTools)){
-      if(extraTools[id].texture)for(let i=0;i<=rainbow;i++)extraPaint(id,i)
-     }
-     start()
-    }
+    const keys=tx.objectStore('works').getAllKeys()
+    keys.onsuccess=()=>{for(const key of keys.result)unread.add(key)}
+    tx.oncomplete=start
     tx.onabort=()=>{warn();start()}
    }
   }catch{warn();start()}
@@ -3760,7 +3885,7 @@ const progressStore=(()=>{
  }
  window.addEventListener('pagehide',flush)
  document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()})
- return {init,changed,flush,preview,restore,restorePage,refreshCards,saveMode,keyFor,blank}
+ return {ensure,started:id=>records.get(keyFor(id))?.started,pack,restoreSnapshot,init,changed,flush,preview,restore,restorePage,refreshCards,saveMode,keyFor,blank}
 })()
 </script>
 <script>let dotMode=false, guided=false, pixelMode=false, lastGuide=true
@@ -4123,6 +4248,28 @@ function outlined(content, width) {
 function renderPreview(svg) {
   const drawing = drawings.get(svg.dataset.id)
   svg.dataset.ready='true'
+  const pending=progressStore.ensure(drawing.id)
+  if(pending){
+    pending.then(()=>renderPreview(svg)).catch(()=>{$('storageWarning').hidden=false})
+    return
+  }
+  if(!pixelMode&&drawing.thumb&&!progressStore.started(drawing.id)){
+    delete svg.parentNode.dataset.work
+    svg.parentNode.setAttribute('aria-label',drawing.name)
+    if(svg.firstElementChild?.localName==='image')return
+    const img=document.createElementNS('http://www.w3.org/2000/svg','image')
+    img.setAttribute('width',700)
+    img.setAttribute('height',550)
+    img.onerror=()=>{delete drawing.thumb;renderPreview(svg)}
+    img.setAttribute('href',drawing.thumb)
+    svg.replaceChildren(img)
+    return
+  }
+  if(!drawing.artwork){
+    svg.replaceChildren()
+    loadDrawing(drawing).then(()=>renderPreview(svg)).catch(()=>{svg.parentNode.title='다시 눌러 주세요'})
+    return
+  }
   if(progressStore.preview(svg,drawing))return
   if(pixelMode)return pixelArt.preview(svg,drawing)
   svg.innerHTML = outlined(drawing.preview, 8)
@@ -4164,7 +4311,22 @@ for (const category of ['전체', ...categories]) {
   tab.setAttribute('aria-pressed', category === '전체')
 }
 
-function route() {
+let navigation=0
+async function route() {
+  const ticket=++navigation
+  const drawing=drawings.get(location.hash.slice(1))
+  const pending=drawing&&progressStore.ensure(drawing.id)
+  if(drawing&&(pending||!drawing.artwork)){
+    try{await Promise.all([pending,loadDrawing(drawing)])}
+    catch{
+      if(ticket===navigation){
+        location.hash=''
+        alert('도안을 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.')
+      }
+      return
+    }
+    if(ticket!==navigation)return
+  }
   progressStore.flush()
   resetTouches()
   setView(1,null)
@@ -4172,7 +4334,6 @@ function route() {
   $('save').disabled=false
   if (state&&!state.marks) state.html = art.innerHTML
   tip.hidden = true
-  const drawing = drawings.get(location.hash.slice(1))
   $('home').hidden = !!drawing
   $('editor').hidden = !drawing
   document.title = drawing ? drawing.name + ' · 알록달록 색칠놀이' : '알록달록 색칠놀이'

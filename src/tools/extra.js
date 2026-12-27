@@ -128,7 +128,8 @@ function startStamps(path,start,size,spec) {
   return spec.stamp(a,b,size)
  }
  function append(data){
-  if(data)path.setAttribute('d',path.getAttribute('d')+data)
+  if(path===stroke)queuePath(data)
+  else if(data)path.setAttribute('d',path.getAttribute('d')+data)
  }
  append(dab(x,y))
  if(spec.dots){

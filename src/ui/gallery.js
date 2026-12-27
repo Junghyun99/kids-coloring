@@ -9,6 +9,28 @@ function outlined(content, width) {
 function renderPreview(svg) {
   const drawing = drawings.get(svg.dataset.id)
   svg.dataset.ready='true'
+  const pending=progressStore.ensure(drawing.id)
+  if(pending){
+    pending.then(()=>renderPreview(svg)).catch(()=>{$('storageWarning').hidden=false})
+    return
+  }
+  if(!pixelMode&&drawing.thumb&&!progressStore.started(drawing.id)){
+    delete svg.parentNode.dataset.work
+    svg.parentNode.setAttribute('aria-label',drawing.name)
+    if(svg.firstElementChild?.localName==='image')return
+    const img=document.createElementNS('http://www.w3.org/2000/svg','image')
+    img.setAttribute('width',700)
+    img.setAttribute('height',550)
+    img.onerror=()=>{delete drawing.thumb;renderPreview(svg)}
+    img.setAttribute('href',drawing.thumb)
+    svg.replaceChildren(img)
+    return
+  }
+  if(!drawing.artwork){
+    svg.replaceChildren()
+    loadDrawing(drawing).then(()=>renderPreview(svg)).catch(()=>{svg.parentNode.title='다시 눌러 주세요'})
+    return
+  }
   if(progressStore.preview(svg,drawing))return
   if(pixelMode)return pixelArt.preview(svg,drawing)
   svg.innerHTML = outlined(drawing.preview, 8)
@@ -50,7 +72,22 @@ for (const category of ['전체', ...categories]) {
   tab.setAttribute('aria-pressed', category === '전체')
 }
 
-function route() {
+let navigation=0
+async function route() {
+  const ticket=++navigation
+  const drawing=drawings.get(location.hash.slice(1))
+  const pending=drawing&&progressStore.ensure(drawing.id)
+  if(drawing&&(pending||!drawing.artwork)){
+    try{await Promise.all([pending,loadDrawing(drawing)])}
+    catch{
+      if(ticket===navigation){
+        location.hash=''
+        alert('도안을 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.')
+      }
+      return
+    }
+    if(ticket!==navigation)return
+  }
   progressStore.flush()
   resetTouches()
   setView(1,null)
@@ -58,7 +95,6 @@ function route() {
   $('save').disabled=false
   if (state&&!state.marks) state.html = art.innerHTML
   tip.hidden = true
-  const drawing = drawings.get(location.hash.slice(1))
   $('home').hidden = !!drawing
   $('editor').hidden = !drawing
   document.title = drawing ? drawing.name + ' · 알록달록 색칠놀이' : '알록달록 색칠놀이'

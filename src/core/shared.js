@@ -9,7 +9,26 @@ function button(parent,name,action){let b=document.createElement('button');b.tit
 function select(parent,b){for(let a of $(parent).children)a.setAttribute('aria-pressed',a===b)}
 
 const drawings = new Map()
+function lazyDrawing(meta){
+ if(drawings.has(meta.id))throw Error('Duplicate drawing: '+meta.id)
+ drawings.set(meta.id,{category:'동물',...meta})
+}
+function loadDrawing(drawing){
+ if(drawing.artwork)return Promise.resolve()
+ if(!drawing.loading){
+  drawing.loading=new Promise((resolve,reject)=>{
+   const script=document.createElement('script')
+   script.src=drawing.source
+   script.onload=()=>drawing.artwork?resolve():reject(Error(drawing.id))
+   script.onerror=()=>reject(Error(drawing.source))
+   document.head.append(script)
+  }).catch(error=>{delete drawing.loading;throw error})
+ }
+ return drawing.loading
+}
 function registerDrawing({id, name, category = '동물', artwork, preview = artwork, background = '#fff1ce'}) {
+  const entry=drawings.get(id)
+  if(entry?.source&&!entry.artwork){Object.assign(entry,{artwork,preview});return}
   if (!/^[a-z0-9-]+$/.test(id) || drawings.has(id)) throw new Error('Invalid drawing ID: ' + id)
   drawings.set(id, {id, name, category, artwork, preview, background})
 }

@@ -1,7 +1,29 @@
 // Keep one record per mode and drawing. Only changed cells, clipped strokes
 // and stickers go into IndexedDB. The catalog supplies the base artwork.
 const progressStore=(()=>{
- const records=new Map()
+ const records=new Map(),unread=new Set(),reading=new Map()
+ // Load saved artwork and undo data only for a visible card or the editor.
+ function ensure(id){
+  const key=keyFor(id)
+  if(!db||!unread.has(key))return
+  if(!reading.has(key)){
+   const job=new Promise((resolve,reject)=>{
+    const request=db.transaction('works').objectStore('works').get(key)
+    request.onerror=()=>reject(request.error)
+    request.onsuccess=()=>{
+     const value=request.result
+     if(value){
+      records.set(key,value)
+      nextId=Math.max(nextId,value.nextId||0)
+     }
+     unread.delete(key)
+     resolve()
+    }
+   }).finally(()=>reading.delete(key))
+   reading.set(key,job)
+  }
+  return reading.get(key)
+ }
  let db,dirty=false,ready=false
  const modeKey='coloring-mode:'+location.pathname.replace(/index\.html$/,'')
  const modeName=()=>dotMode?'dots':pixelMode?'pixel':guided?'numbers':'free'
@@ -9,13 +31,41 @@ const progressStore=(()=>{
  const sheet=()=>document.createElementNS('http://www.w3.org/2000/svg','svg')
  const cells=root=>[...root.querySelectorAll('[fill]')].filter(el=>!el.closest('.stamp,.region')&&paintable(el))
  const blank=d=>'<rect class="paper" width="700" height="550" fill="white"/>'+outlined(d.artwork,5.5)
+ // Completed strokes are immutable. Share them and the clip wrapper across
+ // undo entries; only flatten the last five states for the existing DB format.
+ const wrappers=new WeakMap(),finished=new WeakMap()
+ function captureLayer(layer){
+  const drawing=layer.querySelector('.drawing')
+  if(!wrappers.has(layer)){
+   const copy=layer.cloneNode(true)
+   copy.querySelector('.drawing').textContent='@content@'
+   wrappers.set(layer,copy.outerHTML.split('@content@'))
+  }
+  const [head,tail]=wrappers.get(layer)
+  const parts=[head]
+  for(const child of drawing.children){
+   if(stroke&&drawing.contains(stroke)){parts.push(child.outerHTML);continue}
+   if(!finished.has(child))finished.set(child,child.outerHTML)
+   parts.push(finished.get(child))
+  }
+  parts.push(tail)
+  return parts
+ }
+ function flatten(page){
+  return {...page,edits:page.edits.map(([i,fill,parts])=>[i,fill,Array.isArray(parts)?parts.join(''):parts])}
+ }
+ function restoreSnapshot(page){
+  art.querySelectorAll('.region,.stamp').forEach(node=>node.remove())
+  for(const shape of cells(art))shape.setAttribute('fill','white')
+  apply(art,flatten(page))
+ }
  function pack(root){
   const edits=[]
   const shapes=cells(root)
   shapes.forEach((el,i)=>{
    const fill=el.getAttribute('fill')
    const layer=el.nextElementSibling
-   const marks=layer?.matches('.region')?layer.outerHTML:''
+   const marks=layer?.matches('.region')?captureLayer(layer):''
    if(fill!=='white'||marks)edits.push([i,fill,marks])
   })
   const stamps=Array.from(root.querySelectorAll('.stamp'),el=>el.outerHTML)
@@ -34,10 +84,17 @@ const progressStore=(()=>{
   }
   return template.content.firstElementChild.innerHTML
  }
+ function restorePaint(value){
+  for(const [,id,i] of value.matchAll(/url\(#([a-z]+)-(\d+)\)/g)){
+   if(extraTools[id]?.texture&&+i<=rainbow)extraPaint(id,+i)
+  }
+ }
  function apply(root,data){
   const shapes=cells(root)
   if(shapes.length!==data.total)throw Error('Drawing changed')
   for(const [i,fill,marks] of data.edits){
+   restorePaint(fill)
+   if(marks)restorePaint(marks)
    shapes[i].setAttribute('fill',fill)
    if(marks)shapes[i].insertAdjacentHTML('afterend',safeFragment(marks))
   }
@@ -64,6 +121,7 @@ const progressStore=(()=>{
  }
  function flush(){
   if(!dirty||!state)return
+  flushStrokeFrame()
   dirty=false
   const s=state
   const data={selected:s.selected,connected:s.connected,nextId}
@@ -73,7 +131,7 @@ const progressStore=(()=>{
    data.started=s.marks.some(Boolean)
    data.done=s.quarter===-1
   }else{
-   data.page=pack(art)
+   data.page=flatten(pack(art))
    const {edits,total,stamps}=data.page
    data.started=!!(edits.length||stamps.length)
    data.done=s.colors?edits.length===total:total>1&&edits.filter(([i])=>i!==0).length===total-1
@@ -91,11 +149,7 @@ const progressStore=(()=>{
   function encode(entry){
    if(pixels)return entry
    let delta=s.deltas?.get(entry)
-   if(!delta){
-    const svg=sheet()
-    svg.innerHTML=entry
-    delta=pack(svg)
-   }
+   if(!delta)delta=flatten(entry)
    cache.set(entry,delta)
    return delta
   }
@@ -129,10 +183,9 @@ const progressStore=(()=>{
   const data=state.saved
   if(!data)return
   delete state.saved
-  const base=art.innerHTML
   try{
-   state.past=data.past.map(item=>unpack(base,item))
-   state.future=data.future.map(item=>unpack(base,item))
+   state.past=data.past.slice()
+   state.future=data.future.slice()
    apply(art,data.page)
   }catch{warn()}
  }
@@ -195,20 +248,9 @@ const progressStore=(()=>{
     db=request.result
     db.onversionchange=()=>{db.close();db=null;warn()}
     const tx=db.transaction('works')
-    const cursor=tx.objectStore('works').openCursor()
-    cursor.onsuccess=()=>{
-     const row=cursor.result
-     if(!row)return
-     records.set(row.key,row.value)
-     nextId=Math.max(nextId,row.value.nextId||0)
-     row.continue()
-    }
-    tx.oncomplete=()=>{
-     if(records.size)for(const id of Object.keys(extraTools)){
-      if(extraTools[id].texture)for(let i=0;i<=rainbow;i++)extraPaint(id,i)
-     }
-     start()
-    }
+    const keys=tx.objectStore('works').getAllKeys()
+    keys.onsuccess=()=>{for(const key of keys.result)unread.add(key)}
+    tx.oncomplete=start
     tx.onabort=()=>{warn();start()}
    }
   }catch{warn();start()}
@@ -218,5 +260,5 @@ const progressStore=(()=>{
  }
  window.addEventListener('pagehide',flush)
  document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()})
- return {init,changed,flush,preview,restore,restorePage,refreshCards,saveMode,keyFor,blank}
+ return {ensure,started:id=>records.get(keyFor(id))?.started,pack,restoreSnapshot,init,changed,flush,preview,restore,restorePage,refreshCards,saveMode,keyFor,blank}
 })()

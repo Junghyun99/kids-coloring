@@ -9,7 +9,7 @@ function refresh(){
  $('redo').disabled=!state.future.length
 }
 function snapshot(){
- return pixelMode?state.marks.slice():art.innerHTML
+ return pixelMode?state.marks.slice():progressStore.pack(art)
 }
 function change(from,to){
  if(!from.length)return
@@ -20,7 +20,7 @@ function change(from,to){
   pixelArt.draw()
   return
  }
- art.innerHTML=from.pop()
+ progressStore.restoreSnapshot(from.pop())
  refresh()
  if(guided)showNumbers()
 }
