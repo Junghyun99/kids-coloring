@@ -1,0 +1,70 @@
+name: Test and publish coloring app
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coloring-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: tests/requirements-test.txt
+      - run: python3 -m pip install -r tests/requirements-test.txt
+      - run: python3 -m playwright install --with-deps chromium
+      - run: bash scripts/verify.sh
+
+  publish:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Publish only the tested revision and verify Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$GITHUB_SHA" ]]; then
+            echo 'Superseded by a newer revision'
+            exit 0
+          fi
+          git push origin HEAD:refs/heads/gh-pages
+          # Pushes authenticated with GITHUB_TOKEN do not start a Pages build.
+          api="repos/$GITHUB_REPOSITORY/pages"
+          gh api -X POST "$api/builds" --silent
+          url=$(gh api "$api" --jq .html_url)
+          for attempt in {1..60}; do
+            read -r commit status < <(gh api "$api/builds/latest" --jq '[.commit,.status] | @tsv')
+            if [[ "$commit" == "$GITHUB_SHA" ]]; then
+              if [[ "$status" == errored ]]; then exit 1; fi
+              if [[ "$status" == built ]] && curl -fsSL "${url}sw.js?rev=$GITHUB_SHA" -o /tmp/live-worker && cmp -s sw.js /tmp/live-worker; then
+                echo "Published $GITHUB_SHA to $url" >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+            fi
+            sleep 8
+          done
+          exit 1
