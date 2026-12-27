@@ -7,6 +7,16 @@ from drawing_catalog import ROOT
 
 
 class Handler(SimpleHTTPRequestHandler):
+    def do_GET(self):
+        # Reproduce partial media responses on the public unversioned URL.
+        if self.path.endswith('.mp3') and self.headers.get('Sec-Fetch-Dest') == 'empty':
+            self.send_response(206)
+            self.send_header('Content-Range','bytes 0-0/2')
+            self.end_headers()
+            self.wfile.write(b'x')
+            return
+        super().do_GET()
+
     def log_message(self,*args):
         pass
 
@@ -51,7 +61,7 @@ def check(url):
         page.tap('#bucket')
         page.locator('#art').tap(position={'x':20,'y':20})
         assert page.is_enabled('#undo')
-        assert page.evaluate("fetch('assets/sounds/bucket.mp3').then(r=>r.ok)")
+        assert page.evaluate("fetch('assets/sounds/bucket.mp3').then(async r=>r.status===200&&(await r.blob()).size>100)")
         assert not errors,errors
         print('Manifest, install controls, offline reload, artwork and audio OK')
         browser.close()

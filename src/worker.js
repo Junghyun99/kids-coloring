@@ -12,7 +12,9 @@ async function installRelease(){
    const path=queue.shift()
    const key=keyFor(path)
    const cached=await caches.match(key)
-   const response=cached||await fetch(new URL(path,scope),{cache:'no-cache',priority:'low'})
+   // Audio elements can leave a 206 response in the HTTP cache. Request
+   // the full file under its revision URL, separate from media range reads.
+   const response=cached||await fetch(key,{cache:'reload',priority:'low'})
    if(!response.ok)throw Error('Missing offline asset: '+path)
    await cache.put(key,response)
   }
